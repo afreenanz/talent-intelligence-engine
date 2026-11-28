@@ -89,6 +89,11 @@ markers = [
 source = ["app"]
 branch = true
 
+[tool.coverage.report]
+# Floor, not a target: measured 77% (branch coverage) on 2026-11-28. CI fails below it, so
+# coverage can't quietly drop. Uncovered code is mostly LLM/model adapters and CLI wiring.
+fail_under = 75
+
 # CPU-only PyTorch on Linux (CI, Docker): the default Linux wheels bundle CUDA (several GB).
 # macOS wheels from PyPI are already CPU/MPS builds.
 [[tool.uv.index]]
