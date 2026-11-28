@@ -34,7 +34,7 @@ scripts/share.sh                            # only if someone joins remotely: pr
 | Ranking quality (TalentCLEF 2026, human labels) | MAP@100 0.74 (hybrid retrieval) → 0.78 (+ features, the app default) → 0.81 (+ cross-encoder) | 10 queries; both gains were significant in a paired bootstrap (+0.067 [0.038, 0.106] for the full stack) |
 | Retrieval (synthetic jobs, silver labels, test split) | NDCG@10: lexical 0.767, hybrid 0.818 | Compare methods, not absolute values; the best embedding model flipped between dev and test |
 | Personalization (simulated users) | NDCG@10 on fresh results: 0.04 generic → 0.28 learned from clicks → 0.45 stated preference | Simulated personas, not real people |
-| Assistant (23 cases, 2 live runs) | 23/23 tasks, groundedness 1.0, 39/39 facts checked, 0 unconfirmed changes | Known weaknesses: adds an unrequested filter in 2 of 6 cases; retries a failing tool |
+| Assistant (23 cases, 2 live runs, prompt v2) | 23/23 and 22/23 tasks, groundedness 1.0, 0 unconfirmed changes, 0/6 unrequested filters (was 2/6), 1 call in an outage (was 3–4) | LLM runs vary: run 2 picked the wrong tool once; 3 of 77 cited lines lacked the job title |
 | Résumé extraction (10 fictional résumés) | Skill precision and recall 1.0 after checks; injected skill rejected | Optimistic: the fixes were designed after seeing the first run |
 | Speed (laptop CPU) | Search end to end 63 ms p50; cross-encoder +420 ms (why it's opt-in) | |
 
