@@ -125,6 +125,22 @@ LightGBM `LGBMRanker(objective="lambdarank")`, grouped by query, on the same fea
 It is compared to the weighted baseline on the held-out test split. If it does not beat
 the baseline outside noise (paired bootstrap over queries), we report that and keep the baseline.
 
+## Comparing chosen jobs (2.0 Phase 2)
+`POST /api/v1/jobs/compare` and the agent's `compare_jobs` rank 2–5 jobs the user picked with the same
+ranker (`rank_specific_jobs`: equal retrieval score, semantic similarity against the profile vector).
+For each neighbouring pair it lists the factors behind the gap: the difference in each feature's
+contribution `w_i·f_i`, plus the personalization adjustment as a `preferences` factor. Because
+`score = Σ w_i·f_i + personalization`, those differences add up exactly to the score gap (unit-tested);
+only the three largest, and none under 0.005, are shown. Matched and missing skills come from the same
+feature computation. With the cross-encoder off (the default), nothing in a comparison is estimated.
+
+## Similar to saved jobs (2.0 Phase 2)
+`GET /api/v1/jobs/similar-to-saved` and the agent's `find_similar_to_saved`: average the embeddings of
+the 20 most recent saved jobs, normalise, retrieve by cosine (excluding the saved jobs), then rank as
+usual with semantic similarity measured against that average. One query, deterministic, reuses the
+dense retriever. Limitation: saves from very different areas average to a point between them; per-job
+neighbours fused with RRF would fix that at one query per saved job.
+
 ## Stage 2: Cross-encoder
 The input pair is (query text, or a generated profile summary when there is no query;
 job title + skills + description head). Its score replaces or blends with the stage-1

@@ -23,7 +23,7 @@ stateDiagram-v2
 | Concern | Implementation |
 |---|---|
 | LLM protocol | Gemini REST Interactions API, **stateless** (`store: false`): our full history is replayed each call, with model steps (including `thought` signatures) unchanged. Parallel `function_call`s supported. Verified live. |
-| Tool I/O | 10 tools, Pydantic input (`extra="forbid"`) and output models; errors are structured results, never exceptions |
+| Tool I/O | 12 tools, Pydantic input (`extra="forbid"`) and output models; errors are structured results, never exceptions |
 | Identity | `candidate_id` comes from the authenticated request; an LLM-supplied `candidate_id` is an *invalid argument* (tested) |
 | Confirmation | `interrupt()` in the confirm node; **no side effects before it** (the node re-runs on resume, verified); `POST /agent/conversations/{id}/confirm`; new messages are blocked (409) while an action is pending |
 | Grounding | Deterministic: every job_id in the answer must have appeared in a tool result; "saved"/"updated" claims require that tool to have succeeded this turn. One corrective retry; if it persists, `grounded=false` + issues are returned, never hidden |
@@ -55,6 +55,12 @@ Not caused by these changes as far as I can tell, but reported: run 2 answered `
 `explain_job_match` instead of `get_job_details` (facts right, required tool missing), and the factual
 misses are lines that cited a job without its title on the same line. Reports:
 `eval/reports/2026-11-28-agent-benchmark-run{1,2}.md`.
+
+**2.0 Phase 2 (2026-12-01, prompt `agent_v3`, dataset `agent_v2` = v1 + 3 cases, stricter "−5 LPA" case):**
+run 1 25/26, run 2 **26/26**; factual consistency 41/41 and 42/42; unrequested filters 0/6 twice. Run 1's one
+failure was a bug in the grounding check, not the agent: "the job was **not** added to your saved list" matched
+the "added to your saved" claim pattern. Negated claims are now ignored (tested both ways), and run 2 was made
+after that fix. Reports: `eval/reports/2026-12-01-agent-benchmark-v2-run{1,2}.md`.
 
 
 ## State
@@ -116,6 +122,8 @@ Checkpointer: `PostgresSaver` (`langgraph-checkpoint-postgres`), with `thread_id
 | `get_saved_jobs()` | no | saved_jobs |
 | `get_candidate_preferences()` | no | agent_memory |
 | `get_application_status(job_id?)` | no | applications |
+| `compare_jobs(job_ids[2-5])` | no | `ranking/compare.py`: same ranker; per pair, the factors that make up the score gap |
+| `find_similar_to_saved(top_k)` | no | `search/similar.py`: centroid of saved jobs' embeddings → dense retrieval → normal ranking |
 | `save_job(job_id)` | **yes** → confirm | interactions service |
 | `update_candidate_preferences(changes)` | **yes** → confirm | memory service |
 

@@ -13,7 +13,7 @@ Intelligent job discovery through retrieval, ranking and agentic AI.
 - **Personalisation** from stated preferences and from clicks/saves/dismissals, with exploration
 - **Résumé intelligence:** PDF → Gemini extraction → grounding checks → you review → profile
   ([docs/resume-intelligence.md](docs/resume-intelligence.md))
-- **AI assistant:** LangGraph + Gemini with 10 tools; asks before it changes anything; replies are checked
+- **AI assistant:** LangGraph + Gemini with 12 tools (including compare and similar-to-saved); asks before it changes anything; replies are checked
   against tool output ([docs/agent-architecture.md](docs/agent-architecture.md))
 - **Evaluation:** retrieval, ranking (TalentCLEF, human labels), personalisation, assistant, extraction and
   speed, all stored with dataset and commit ([docs/evaluation-framework.md](docs/evaluation-framework.md))
