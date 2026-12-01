@@ -3,8 +3,14 @@
 _Last updated: 2026-12-01_
 
 **Current milestone:** 2.0 Phases 2–4 (compare, similar-to-saved, Compare page, account deletion, conflict check)
-**Next:** review of the 2.0 work (PRs #18–#20)
+**Next:** review of the 2.0 work (PRs #18–#21)
 **Decision (2026-11-18):** runs on the laptop only; no cloud hosting (free tiers have too little RAM for the models)
+
+## 2.0 Phase 5: Error rates and housekeeping (verified 2026-12-01)
+- [x] In-process request metrics per route template (counts by status class, p50/p95); admin `GET /ops/metrics` and Service health panel
+- [x] MIT licence; presentation updated to the 2.0 numbers and exported to PDF (`presentation/Talent-Intelligence-Engine-deck.pdf`)
+- [x] 355 backend tests (coverage 78%), 38 frontend tests
+- [ ] Real job data: still parked (no API account available)
 
 ## 2.0 Phase 4: Account deletion and conflicts (verified 2026-12-01)
 - [x] `DELETE /auth/me` (password, rate-limited): cascade + résumé files + LangGraph checkpoints; demo account protected

@@ -215,3 +215,25 @@ export interface EvaluationRun {
   git_commit: string | null
   created_at: string
 }
+
+export interface RouteMetrics {
+  method: string
+  route: string
+  requests: number
+  status_2xx: number
+  status_3xx: number
+  status_4xx: number
+  status_5xx: number
+  p50_ms: number | null
+  p95_ms: number | null
+}
+
+export interface ServiceMetrics {
+  since: string
+  uptime_seconds: number
+  requests: number
+  client_errors: number
+  server_errors: number
+  server_error_rate: number
+  routes: RouteMetrics[]
+}
