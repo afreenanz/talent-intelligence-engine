@@ -11,7 +11,7 @@
 | Retrieval | `eval-retrieval` | retrieval_v1 (synthetic, silver labels, 40 queries) | lexical weakest on both splits; embedding-model choice **not decidable** (flips between splits) |
 | Ranking | `eval-ranking` | TalentCLEF 2026 Task A dev (**human labels**, 10 queries) | features + cross-encoder **+0.067 MAP@100** vs hybrid (CI excludes 0) |
 | Personalization | `eval-personalization` | simulated personas, synthetic jobs | learned prefs **+0.240** NDCG@10 vs generic (v2, after fixing a feedback loop found in v1) |
-| **Agent** | `eval-agent` | agent_v1: 23 scripted conversations, 14 categories | **23/23 passed in two independent runs**; groundedness 1.0; factual consistency 40/40 and 39/39; invalid-arg rate 0; ≈$0.027/run at paid-tier prices |
+| **Agent** | `eval-agent` | agent_v1: 23 scripted conversations, 14 categories | prompt v2 (2026-11-28): **23/23 and 22/23**; unrequested filters **0/6** (was 1–2/6); one call per outage (was 3–4); groundedness 1.0; factual consistency 36/38 and 38/39; ≈$0.028/run at paid-tier prices. Prompt v1: 23/23 twice |
 | **Resume extraction** | `eval-extraction` | extraction_v1: 10 fictional resumes, hand-written expectations | experience in range 10/10; pre-selected skill precision 0.901 → **1.000** after v2 fixes (negation filter, dictionary finds become suggestions) |
 
 | Performance | `bench-performance` | retrieval_v1 queries, real models | HTTP search p50 54 ms (7B) → 63 ms (10, job summaries added); cross-encoder +0.42–0.48 s; HNSW not justified at 1.6k vectors; no cache needed ([performance-benchmarks.md](performance-benchmarks.md)) |
@@ -33,9 +33,12 @@ CLI-only so a click can't spend API quota.
   matching DB rows for every cited job_id). **No LLM grades another LLM.**
 - Rate-limit failures are reported as `infra_errors_excluded`, not as agent failures. The first run hit
   free-tier 429s; the adapter now honours `Retry-After` and backs off on 429s, and the benchmark paces calls (`--min-interval`).
-- **Weaknesses the checks were too lenient to fail** (read in the replies): the agent adds an unrequested
+- **Weaknesses the checks were too lenient to fail** (read in the v1 replies): the agent added an unrequested
   `employment_type=full_time` filter (1/6 and 2/6 search cases); it accepted "−5 LPA" without flagging it as invalid;
-  it retried a failing tool 3× before reporting the outage. These are the next prompt/graph improvements.
+  it retried a failing tool 3–4× before reporting the outage.
+- **Fixed in v2 (2026-11-28):** the filter rule (prompt, measured 0/6 twice, not guaranteed) and the retries
+  (code guard in the graph, unit-tested; see agent-architecture.md). Still open: the "−5 LPA" case, and tool
+  choice varies between runs (v2 run 2 used `explain_job_match` where `get_job_details` was required).
 - 23 cases written by the system's author; two runs only. That's evidence of behaviour on these scenarios, not a general guarantee.
 
 ### Extraction benchmark: v1 → v2
