@@ -2,8 +2,8 @@
 
 _Last updated: 2026-12-01_
 
-**Current milestone:** 2.0 Phases 2–4 (compare, similar-to-saved, Compare page, account deletion, conflict check)
-**Next:** review of the 2.0 work (PRs #18–#21)
+**Current milestone:** 2.0 complete: Phases 1–5 merged (PRs #17, #18, #22, #20, #21)
+**Next:** nothing planned. Real job data stays parked until an API account is available
 **Decision (2026-11-18):** runs on the laptop only; no cloud hosting (free tiers have too little RAM for the models)
 
 ## 2.0 Phase 5: Error rates and housekeeping (verified 2026-12-01)
