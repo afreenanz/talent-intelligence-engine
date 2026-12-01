@@ -234,6 +234,12 @@ is the actual exercise.
 185. Why can't the demo account be deleted, and why enforce that on the server rather than hiding the button?
 186. The confirm node reads the current preference before interrupt(). Why is that safe when the node re-runs on resume?
 
+## 2.0 Phase 5: Error rates
+187. Why in-process counters instead of Prometheus here? What breaks with several API workers?
+188. Why record the route template instead of the raw path? What happened when you first tried to read the template in middleware?
+189. Why count an unhandled exception as a 500 inside the middleware?
+190. Why are 4xx and 5xx shown separately?
+
 ---
 
 # How to talk about this project

@@ -127,7 +127,7 @@ with `role="alert"`; live regions for search results and assistant progress; dec
 `aria-hidden`; touch targets at least 36 px; tested at 390 px wide (the sidebar becomes a top bar with sign-out).
 
 ## Testing
-`npm test`: 37 tests in 12 files (Vitest + Testing Library + MSW):
+`npm test`: 38 tests in 13 files (Vitest + Testing Library + MSW):
 - API client: bearer token, single-flight refresh under concurrency, session expiry, error envelope.
 - Flows on the real route tree (`renderApp`): sign-in/up, redirects, rate-limit message; search from the
   URL; For you dismiss feedback; empty-profile guidance; application status moves; résumé review applying

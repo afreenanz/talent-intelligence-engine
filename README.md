@@ -120,3 +120,6 @@ Design docs: [architecture](docs/architecture.md) · [database](docs/database-de
 [decisions](docs/engineering-decisions.md) · [retrieval](docs/retrieval-engine.md) ·
 [ranking](docs/ranking-engine.md) · [agent](docs/agent-architecture.md) ·
 [memory](docs/memory-design.md) · [evaluation](docs/evaluation-framework.md)
+
+## License
+[MIT](LICENSE). The job listings in `data/synthetic/` are generated (fictional). TalentCLEF data is not included in this repository; see `data/README.md` for its source and terms.

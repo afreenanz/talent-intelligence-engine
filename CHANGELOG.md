@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Each entry corr
 
 ## [Unreleased]
 
+### 2.0 Phase 5: Error rates and housekeeping
+- Service health for admins: requests, errors and latency per route
+- MIT licence; presentation PDF with updated numbers
+
 ### 2.0 Phase 4: Account deletion and conflicts
 - Delete your account and all its data from the new Account page
 - The assistant's confirmation card shows which earlier preference a change replaces

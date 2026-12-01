@@ -531,13 +531,13 @@ body.edit-active [contenteditable="true"]:focus { outline: 1px solid var(--signa
         <!-- The top ~9% of the capture is a cut-off page title: crop it away, keep the confirmation card. -->
         <img class="shot reveal" style="aspect-ratio:1176/485; object-position:center bottom; max-height:none" src="assets/assistant.jpg" alt="The assistant asks: Confirm before I do this. Save Java Backend Engineer at Peregrine Networks to your saved jobs. Buttons: Yes, go ahead; No, cancel." />
         <div class="stats two reveal">
-          <div><span class="stat">23/23</span><span class="stat-label">scripted tasks passed, in each of 2 live runs</span></div>
-          <div><span class="stat">39/39</span><span class="stat-label">facts in replies matched the database</span></div>
+          <div><span class="stat">26/26</span><span class="stat-label">scripted tasks passed in the latest live run</span></div>
+          <div><span class="stat">42/42</span><span class="stat-label">facts in replies matched the database</span></div>
           <div><span class="stat">0</span><span class="stat-label">changes made without confirmation</span></div>
-          <div><span class="stat">$0.027</span><span class="stat-label">per 23-case run at paid-tier prices</span></div>
+          <div><span class="stat">$0.035</span><span class="stat-label">per 26-case run at paid-tier prices</span></div>
         </div>
       </div>
-      <p class="note reveal">LangGraph with 10 Pydantic-typed tools. Identity comes from auth, never from the model. Known weaknesses: it adds an unrequested filter in 2 of 6 search cases, and retries a failing tool 3 times.</p>
+      <p class="note reveal">LangGraph with 12 Pydantic-typed tools, including compare and similar-to-saved. Identity comes from auth, never from the model. Fixed and re-measured: unrequested filters 2 of 6 → 0 of 6; a failing tool is called once, not 3–4 times. Tool choice still varies between runs.</p>
     </div>
   </div>
   <span class="slide-topic">Assistant</span><span class="slide-meta">8 / 12</span>
@@ -566,7 +566,7 @@ body.edit-active [contenteditable="true"]:focus { outline: 1px solid var(--signa
     <div class="stack">
       <h2 class="reveal" style="max-width:none">Built to run, not just to demo</h2>
       <div class="cards reveal">
-        <div><h3>354 tests</h3><p>326 backend against a real Postgres, 28 frontend flows. No test calls a real LLM.</p></div>
+        <div><h3>393 tests</h3><p>355 backend against a real Postgres, 38 frontend. No test calls a real LLM. CI fails below 75% coverage.</p></div>
         <div><h3>CI runs the whole stack</h3><p>Builds both images, boots an empty database, signs in, ranks. It caught a bootstrap bug on day one.</p></div>
         <div><h3>Celery worker + beat</h3><p>Late acks and idempotent tasks; résumés lost to a crash are re-queued.</p></div>
         <div><h3>Rate limits</h3><p>Redis fixed window. Found and fixed a spoofable client address.</p></div>
@@ -608,7 +608,7 @@ body.edit-active [contenteditable="true"]:focus { outline: 1px solid var(--signa
           <li>Job data is synthetic; only ranking was tested on human labels, <span>on 10 queries.</span></li>
           <li>Personalization numbers come from simulated users.</li>
           <li>The extraction score is optimistic.</li>
-          <li>No account deletion, email verification or password reset.</li>
+          <li>No data export, email verification or password reset.</li>
         </ul>
       </div>
       <div class="stack">

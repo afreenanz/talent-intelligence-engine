@@ -6,7 +6,7 @@ import { Notice, PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAuth } from '@/features/auth/context'
-import { useEvaluationRuns, useRunRetrievalEval } from '@/features/evaluation/api'
+import { useEvaluationRuns, useRunRetrievalEval, useServiceMetrics } from '@/features/evaluation/api'
 import { configName, latestBatch, num } from '@/features/evaluation/batches'
 import type { EvaluationRun } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -32,6 +32,7 @@ export default function Evaluation() {
   return (
     <div className="max-w-5xl space-y-14">
       {header}
+      <ServiceHealth />
       <Ranking runs={latestBatch(all, 'ranking_comparison')} />
       <Retrieval all={all} />
       <Personalization runs={latestBatch(all, 'personalization_personas')} />
@@ -230,5 +231,68 @@ function Performance({ run }: { run?: EvaluationRun }) {
       <MetricTable rows={rows}
         cols={[{ key: 'p50_ms', label: 'Median', lowerIsBetter: true, fmt: ms }, { key: 'p95_ms', label: '95th percentile', lowerIsBetter: true, fmt: ms }, { key: 'n', label: 'Samples', noBest: true, fmt: (n) => String(n) }]} />
     </Section>
+  )
+}
+
+/** Live numbers, not a stored run: what this API process has served since it started. */
+function ServiceHealth() {
+  const m = useServiceMetrics()
+  return (
+    <section aria-labelledby="service-health">
+      <h2 id="service-health" className="text-h2 font-semibold tracking-[-0.02em]">Service health</h2>
+      <p className="mt-2 max-w-[70ch] text-muted-foreground">
+        Requests and errors since the API last started. 4xx are mostly expected (bad input, not signed in, not
+        found); 5xx are failures. Resets on restart; latency covers each route’s recent requests.
+      </p>
+      {m.isPending ? <p className="mt-5 text-muted-foreground">Loading…</p>
+        : m.isError ? <Notice tone="error" title="Couldn’t load service numbers">{m.error.message}</Notice>
+        : (
+          <>
+            <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {([
+                ['Requests', m.data.requests.toLocaleString('en-IN')],
+                ['Server errors (5xx)', m.data.server_errors.toLocaleString('en-IN')],
+                ['Server error rate', `${(m.data.server_error_rate * 100).toFixed(2)}%`],
+                ['Client errors (4xx)', m.data.client_errors.toLocaleString('en-IN')],
+              ] as const).map(([label, value]) => (
+                <div key={label} className="rounded-lg border border-line p-4">
+                  <dt className="text-micro text-muted-foreground">{label}</dt>
+                  <dd className={cn('mt-1 text-h3 font-semibold', label.startsWith('Server') && m.data.server_errors > 0 && 'text-rose')}>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-4 overflow-x-auto rounded-lg border border-line">
+              <table className="w-full min-w-[36rem] text-small">
+                <caption className="sr-only">Requests per route since the API started</caption>
+                <thead>
+                  <tr className="border-b border-line text-left text-muted-foreground">
+                    <th scope="col" className="px-4 py-2.5 font-normal">Route</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-normal">Requests</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-normal">4xx</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-normal">5xx</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-normal">p50</th>
+                    <th scope="col" className="px-4 py-2.5 text-right font-normal">p95</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {m.data.routes.slice(0, 12).map((r) => (
+                    <tr key={`${r.method} ${r.route}`}>
+                      <th scope="row" className="px-4 py-2 text-left font-normal"><span className="text-muted-foreground">{r.method}</span> {r.route}</th>
+                      <td className="tnum px-4 py-2 text-right">{r.requests}</td>
+                      <td className="tnum px-4 py-2 text-right">{r.status_4xx}</td>
+                      <td className={cn('tnum px-4 py-2 text-right', r.status_5xx > 0 && 'text-rose')}>{r.status_5xx}</td>
+                      <td className="tnum px-4 py-2 text-right">{r.p50_ms == null ? '–' : ms(r.p50_ms)}</td>
+                      <td className="tnum px-4 py-2 text-right">{r.p95_ms == null ? '–' : ms(r.p95_ms)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-3 text-micro text-muted-foreground">
+              Counting since {new Date(m.data.since).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}; busiest 12 routes shown.
+            </p>
+          </>
+        )}
+    </section>
   )
 }

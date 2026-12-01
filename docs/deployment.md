@@ -94,6 +94,10 @@ docker compose --profile app logs -f api worker     # follow (JSON lines with re
 curl -s http://localhost:8090/health/ready          # {"status":"ok","checks":{"database":"ok","redis":"ok"}}
 docker compose --profile app exec worker celery -A app.worker.celery_app inspect ping
 ```
+**Error rates:** admins see **Service health** at the top of the Evaluation page (or `GET /api/v1/ops/metrics`):
+requests, 4xx and 5xx counts, the server error rate, and p50/p95 latency per route since the API process started.
+It's in-process: it resets when the API restarts and counts only that process (the stack runs one).
+
 Logs are capped at 3 × 10 MB per service. Each API response carries `X-Request-ID`; search the logs for it
 to follow one request.
 
