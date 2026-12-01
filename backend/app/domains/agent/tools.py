@@ -400,6 +400,17 @@ def update_candidate_preferences(ctx: ToolContext, args: UpdatePreferenceIn) -> 
     return PreferenceChangeOut(**change.model_dump())
 
 
+def current_preference(ctx: ToolContext, key: str) -> dict[str, Any] | None:
+    """What a preference change would replace: the effective value now, and whether the user
+    stated it or it was learned. Shown on the confirmation card, so a change that contradicts
+    an earlier choice is visible before it is approved."""
+    row = prefs.effective_preferences(ctx.session, ctx.candidate_id).get(key)
+    if row is None:
+        return None
+    value = {k: v for k, v in row.memory_value.items() if k != "evidence"}
+    return {"value": value, "stated_by_user": row.memory_type.value == "explicit_preference"}
+
+
 class PreferenceItem(_Out):
     key: str
     value: dict[str, Any]

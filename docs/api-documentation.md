@@ -17,7 +17,7 @@ when run natively, or through the site at `http://localhost:8090/docs` in Docker
 - Every response carries `X-Request-ID` (send your own to correlate logs).
 - Lists that can grow (jobs, saved jobs) use opaque `next_cursor` keyset pagination.
 
-**41 endpoints.**
+**42 endpoints.**
 
 ## health
 
@@ -35,6 +35,7 @@ when run natively, or through the site at `http://localhost:8090/docs` in Docker
 | POST | `/api/v1/auth/refresh` | Refresh | public |  |
 | POST | `/api/v1/auth/logout` | Logout | public |  |
 | GET | `/api/v1/auth/me` | The signed-in account (email, admin flag). | user |  |
+| DELETE | `/api/v1/auth/me` | Permanently delete your account and all its data: profile, résumés (and their files), saved jobs, applications, activity, preferences and assistant conversations. | user | login: 20/15 min per ip |
 
 ## stats
 

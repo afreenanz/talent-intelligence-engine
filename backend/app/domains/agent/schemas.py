@@ -29,6 +29,11 @@ class PendingAction(BaseModel):
     tool: str
     arguments: dict[str, Any]
     summary: str
+    current: dict[str, Any] | None = Field(
+        default=None,
+        description="Preference changes only: the value it replaces and whether the user stated "
+        "it (stated_by_user) or it was learned from activity",
+    )
 
 
 class ToolCallTrace(BaseModel):

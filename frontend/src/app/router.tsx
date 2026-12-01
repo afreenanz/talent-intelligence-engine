@@ -32,6 +32,7 @@ export const routes = [
       { path: 'applications', ...page(() => import('@/pages/app/Applications')) },
       { path: 'resume', ...page(() => import('@/pages/app/Resume')) },
       { path: 'preferences', ...page(() => import('@/pages/app/Preferences')) },
+      { path: 'account', ...page(() => import('@/pages/app/Account')) },
       { path: 'evaluation', ...page(() => import('@/pages/app/Evaluation')) },
     ],
   },

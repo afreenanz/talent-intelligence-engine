@@ -138,6 +138,8 @@ export interface PendingAction {
   tool: string
   arguments: Record<string, unknown>
   summary: string
+  /** Preference changes: the value this replaces, and whether the user set it or it was learned */
+  current?: { value: Record<string, unknown>; stated_by_user: boolean } | null
 }
 export interface ToolCallTrace {
   tool: string

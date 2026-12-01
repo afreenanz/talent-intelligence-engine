@@ -44,7 +44,7 @@ src/
 
 ## Routing
 `/` (landing), `/login`, `/register`, and `/app/*` behind `RequireAuth`: overview, search, recommendations,
-jobs/:id, assistant, saved, compare, applications, resume, preferences, evaluation (admin; the API enforces it too).
+jobs/:id, assistant, saved, compare, applications, account, resume, preferences, evaluation (admin; the API enforces it too).
 App pages are **lazy-loaded**, so a landing-page visitor doesn't download the app. Each lazy route has a
 `hydrateFallbackElement` for a first visit straight to its URL.
 
@@ -108,6 +108,13 @@ Defined once in `src/index.css` as CSS variables; both themes; Tailwind reads th
 - Checked in a real browser against the live API at 1440 px (dark) and 390 px (light): no console errors, no
   horizontal page scroll (the table scrolls inside its own box).
 
+## Account and confirmation cards (2.0 Phase 4)
+- **Account** (`/app/account`, from the email in the sidebar or the person icon on phones): delete the account
+  after entering the password in a dialog. On success the page leaves the signed-in area, then signs out (in the
+  other order the route guard would redirect to sign-in). The demo account shows a note instead of the button.
+- **Confirmation cards** for preference changes add "This replaces what you set earlier: …" (or "…learned from
+  your activity…") when the change overwrites something.
+
 ## Rendering model output safely
 `features/assistant/Reply.tsx` renders the assistant's replies (paragraphs, lists, **bold**, job
 references) by building React elements; it never uses `dangerouslySetInnerHTML`. `[job_id: …]` becomes a
@@ -120,7 +127,7 @@ with `role="alert"`; live regions for search results and assistant progress; dec
 `aria-hidden`; touch targets at least 36 px; tested at 390 px wide (the sidebar becomes a top bar with sign-out).
 
 ## Testing
-`npm test`: 32 tests in 10 files (Vitest + Testing Library + MSW):
+`npm test`: 37 tests in 12 files (Vitest + Testing Library + MSW):
 - API client: bearer token, single-flight refresh under concurrency, session expiry, error envelope.
 - Flows on the real route tree (`renderApp`): sign-in/up, redirects, rate-limit message; search from the
   URL; For you dismiss feedback; empty-profile guidance; application status moves; résumé review applying

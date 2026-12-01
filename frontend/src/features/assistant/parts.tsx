@@ -15,6 +15,8 @@ const STEP: Record<string, string> = {
   update_candidate_preferences: 'Changed a preference',
   get_candidate_preferences: 'Read your preferences',
   get_application_status: 'Read your applications',
+  compare_jobs: 'Compared jobs',
+  find_similar_to_saved: 'Found jobs like your saved ones',
 }
 
 /** What the assistant did to produce an answer: every tool call, in order, with its outcome. */
@@ -56,7 +58,18 @@ export function ActionText({ action }: { action: PendingAction }) {
   if (action.tool === 'update_candidate_preferences' && typeof a.key === 'string') {
     const key = a.key as PreferenceKey
     if (a.value == null) return <>Remove your {PREFERENCE_LABEL[key] ?? key} preference</>
-    return <>Set your {PREFERENCE_LABEL[key] ?? key} to <strong className="font-semibold">{describePreference(key, a.value as Record<string, unknown>)}</strong></>
+    const next = describePreference(key, a.value as Record<string, unknown>)
+    const prev = action.current ? describePreference(key, action.current.value) : null
+    return (
+      <>
+        Set your {PREFERENCE_LABEL[key] ?? key} to <strong className="font-semibold">{next}</strong>
+        {prev && prev !== next && (
+          <span className="mt-1 block text-small text-signal-soft">
+            This replaces {action.current!.stated_by_user ? 'what you set earlier' : 'what was learned from your activity'}: {prev}
+          </span>
+        )}
+      </>
+    )
   }
   return <>{action.summary}</>
 }

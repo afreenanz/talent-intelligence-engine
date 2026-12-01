@@ -110,11 +110,17 @@ def _failure_keys(name: str, args: dict[str, Any], error_code: str | None) -> li
     return keys
 
 
-def confirmation_summary(name: str, args: dict[str, Any]) -> str:
+def confirmation_summary(
+    name: str, args: dict[str, Any], current: dict[str, Any] | None = None
+) -> str:
     if name == "save_job":
         return f"Save job {args.get('job_id')} to your saved jobs"
     if name == "update_candidate_preferences":
-        return f"Set your '{args.get('key')}' preference to {args.get('value')}"
+        text = f"Set your '{args.get('key')}' preference to {args.get('value')}"
+        if current and current["value"] != args.get("value"):
+            kind = "what you set earlier" if current["stated_by_user"] else "what was learned"
+            text += f" (replaces {kind}: {current['value']})"
+        return text
     return f"Run {name}"
 
 
@@ -236,18 +242,23 @@ def build_graph(
     def confirm(state: AgentState) -> AgentState:
         pending = state["pending"] or []
         # NO side effects above this line: the node re-runs from the top when resumed.
-        decision = interrupt(
-            {
-                "actions": [
-                    {
-                        "tool": p["name"],
-                        "arguments": p["arguments"],
-                        "summary": confirmation_summary(p["name"], p["arguments"]),
-                    }
-                    for p in pending
-                ]
-            }
-        )
+        # (Reading the current preference is a read, so re-running it is harmless.)
+        actions = []
+        for p in pending:
+            current = (
+                agent_tools.current_preference(ctx, str(p["arguments"].get("key")))
+                if p["name"] == "update_candidate_preferences"
+                else None
+            )
+            actions.append(
+                {
+                    "tool": p["name"],
+                    "arguments": p["arguments"],
+                    "summary": confirmation_summary(p["name"], p["arguments"], current),
+                    "current": current,
+                }
+            )
+        decision = interrupt({"actions": actions})
         approved = bool(decision.get("approved")) if isinstance(decision, dict) else bool(decision)
         results, trace = [], list(state.get("trace", []))
         succeeded = list(state.get("succeeded_actions", []))

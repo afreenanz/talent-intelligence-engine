@@ -227,6 +227,13 @@ is the actual exercise.
 180. You found the agent ignored the skills_to_use preference. Why did that happen, and what change prevents it recurring?
 181. Why version the dataset (agent_v2) instead of adding cases to agent_v1?
 
+## 2.0 Phases 3–4: Compare page, account deletion, conflicts
+182. The compare API returns three factors per pair. Why does the page add an "Everything else" row?
+183. Account deletion: what does the database cascade cover, and what had to be deleted by hand? Why after the commit?
+184. Why does a wrong password return 400 instead of 401 here?
+185. Why can't the demo account be deleted, and why enforce that on the server rather than hiding the button?
+186. The confirm node reads the current preference before interrupt(). Why is that safe when the node re-runs on resume?
+
 ---
 
 # How to talk about this project
@@ -269,11 +276,11 @@ stages lifted MAP@100 from 0.74 to 0.81, and I can tell you which of my results 
 - The extraction fixes were designed after seeing the first run, so that score is optimistic.
 - The assistant's tool choice still varies between runs (22/23 in one run). Unrequested filters and
   retries were fixed and re-measured; the filter fix is a prompt rule, so it isn't guaranteed.
-- No account deletion, email verification or password reset.
+- No data export, email verification or password reset.
 
 ## What I'd do next
 1. Real job data (an API feed) and a larger labelled set, then retry learning-to-rank.
 2. Move the refresh token to an httpOnly cookie with CSRF protection.
 3. Slim the backend image (ONNX runtime instead of PyTorch) so it fits a small cloud instance.
-4. Account deletion and data export.
+4. Data export (account deletion is done).
 

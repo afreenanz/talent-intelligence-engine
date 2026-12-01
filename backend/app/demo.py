@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import security
+from app.domains.auth.deletion import DEMO_EMAIL as DEMO_EMAIL
 from app.domains.auth.models import User
 from app.domains.auth.schemas import RegisterRequest
 from app.domains.auth.service import register
@@ -18,8 +19,6 @@ from app.domains.candidates.schemas import ProfileUpdate
 from app.domains.candidates.service import get_my_profile, update_my_profile
 from app.domains.preferences.schemas import PreferenceKey
 from app.domains.preferences.service import set_explicit
-
-DEMO_EMAIL = "demo@example.com"
 
 DEMO_PROFILE = ProfileUpdate.model_validate(
     {

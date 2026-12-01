@@ -3,8 +3,14 @@
 _Last updated: 2026-12-01_
 
 **Current milestone:** 2.0 Phases 2–4 (compare, similar-to-saved, Compare page, account deletion, conflict check)
-**Next:** review of the 2.0 work
+**Next:** review of the 2.0 work (PRs #18–#20)
 **Decision (2026-11-18):** runs on the laptop only; no cloud hosting (free tiers have too little RAM for the models)
+
+## 2.0 Phase 4: Account deletion and conflicts (verified 2026-12-01)
+- [x] `DELETE /auth/me` (password, rate-limited): cascade + résumé files + LangGraph checkpoints; demo account protected
+- [x] Account page; browser-checked: wrong password keeps you signed in, right password deletes and the login is refused
+- [x] Confirmation cards name the preference a change replaces (stated or learned)
+- [x] 349 backend tests, 37 frontend tests
 
 ## 2.0 Phase 3: Compare page (verified 2026-12-01)
 - [x] `/app/compare?ids=…`: fit scores, skills you have/lack, per-pair factor gaps (with an "Everything else" remainder so they add up), factor table
