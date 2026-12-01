@@ -275,6 +275,13 @@ def test_conversations_are_private_and_deletable(client: TestClient) -> None:
         ("I've saved it.", set(), {"save_job"}, 0),
         ("I'll remember that you prefer backend.", set(), set(), 1),
         ("Here are three jobs you might like.", set(), set(), 0),
+        # negated claims are not claims (a false positive seen in the 2026-12-01 benchmark)
+        ("The action was declined, so the job was not added to your saved list.", set(), set(), 0),
+        ("I haven't saved it.", set(), set(), 0),
+        ("I have not updated your preference.", set(), set(), 0),
+        # ...but a real claim after an unrelated "not" still counts
+        ("Not a problem: I've saved it.", set(), set(), 1),
+        ("It was not hard. Added it to your saved jobs.", set(), set(), 1),
     ],
 )
 def test_check_grounding_rules(text: str, seen: set[str], actions: set[str], n_issues: int) -> None:
