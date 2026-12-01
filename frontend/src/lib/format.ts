@@ -30,6 +30,13 @@ export const FEATURE_LABEL: Record<string, string> = {
   location_fit: 'Location',
   employment_type_match: 'Job type',
   recency: 'How recent',
+  preferences: 'Your preferences',
+}
+
+/** Fit-score points (score × 100), unsigned; one decimal below 10 so small gaps don't read as 0. */
+export function fitPoints(v: number): string {
+  const p = Math.abs(v * 100)
+  return p < 10 ? p.toFixed(1).replace(/\.0$/, '') : String(Math.round(p))
 }
 
 /** INR as lakhs per annum (the way Indian job ads state pay); other currencies in thousands. */

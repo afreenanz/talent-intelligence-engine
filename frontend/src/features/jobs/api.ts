@@ -2,8 +2,8 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 
 import { api } from '@/lib/api'
 import type {
-  Application, ApplicationStatus, JobDetail, JobFilters, Page, Preference, PreferenceKey, Profile, RecentSearch,
-  SavedJob, SearchHit, SearchResponse,
+  Application, ApplicationStatus, CompareResponse, JobDetail, JobFilters, Page, Preference, PreferenceKey, Profile, RecentSearch,
+  SavedJob, SearchHit, SearchResponse, SimilarToSavedResponse,
 } from '@/lib/types'
 
 export const keys = {
@@ -17,6 +17,8 @@ export const keys = {
   preferences: ['preferences'] as const,
   profile: ['profile'] as const,
   recent: ['recent-searches'] as const,
+  compare: (ids: string[]) => ['compare', ...ids] as const,
+  similar: ['similar-to-saved'] as const,
 }
 
 /** Context carried from a result list to the detail page: the match breakdown and where it was shown. */
@@ -29,7 +31,7 @@ export interface HitContext {
 function useRememberHits() {
   const qc = useQueryClient()
   // Remember each hit so the job page can show its match breakdown without re-ranking.
-  return (res: SearchResponse) => {
+  return <T extends SearchResponse>(res: T): T => {
     res.results.forEach((hit, i) =>
       qc.setQueryData<HitContext>(keys.hit(hit.job_id), { hit, searchLogId: res.search_log_id, position: i + 1 }))
     return res
@@ -80,6 +82,27 @@ export function sendFeedback(jobId: string, type: 'click' | 'dismiss', ctx?: Pic
   }).catch(() => undefined) // analytics must never break the page
 }
 
+/** 2–5 chosen jobs, ranked by the same ranker, with the factors behind each gap. */
+export const useCompare = (ids: string[]) =>
+  useQuery({
+    queryKey: keys.compare(ids),
+    queryFn: ({ signal }) => api<CompareResponse>('/jobs/compare', { method: 'POST', body: { job_ids: ids }, signal }),
+    enabled: ids.length >= 2 && ids.length <= MAX_COMPARE,
+  })
+
+export const MAX_COMPARE = 5
+
+/** Jobs like the saved ones. Only fetched when there is something saved. */
+export function useSimilarToSaved(enabled: boolean) {
+  const remember = useRememberHits()
+  return useQuery({
+    queryKey: keys.similar,
+    queryFn: ({ signal }) => api<SimilarToSavedResponse>('/jobs/similar-to-saved?top_k=5', { signal }).then(remember),
+    enabled,
+    staleTime: 60_000,
+  })
+}
+
 // ------------------------------------------------------------------ saved jobs
 
 export function useSavedJobs() {
@@ -115,7 +138,10 @@ export function useToggleSave() {
       return { prev }
     },
     onError: (_e, _v, ctx) => qc.setQueryData(keys.savedIds, ctx?.prev),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.saved }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: keys.saved })
+      void qc.invalidateQueries({ queryKey: keys.similar }) // "similar to saved" depends on the list
+    },
   })
 }
 

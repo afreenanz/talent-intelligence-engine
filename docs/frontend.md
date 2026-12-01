@@ -26,7 +26,7 @@ src/
   index.css             design tokens (both themes), type scale, motion, panel + beam styles
   app/                  router.tsx (routes, lazy pages), AppShell.tsx (sidebar, theme, sign-out)
   pages/                Landing, auth/AuthForm, app/{Overview, Search, ForYou, JobDetail, Assistant,
-                        Saved, Applications, Resume, Preferences, Evaluation}
+                        Saved, Compare, Applications, Resume, Preferences, Evaluation}
   features/
     auth/               AuthProvider, context (useAuth), guards (RequireAuth, GuestOnly)
     jobs/               api.ts (queries, mutations, feedback), components.tsx (JobRow, FitMeter,
@@ -44,12 +44,12 @@ src/
 
 ## Routing
 `/` (landing), `/login`, `/register`, and `/app/*` behind `RequireAuth`: overview, search, recommendations,
-jobs/:id, assistant, saved, applications, resume, preferences, evaluation (admin; the API enforces it too).
+jobs/:id, assistant, saved, compare, applications, resume, preferences, evaluation (admin; the API enforces it too).
 App pages are **lazy-loaded**, so a landing-page visitor doesn't download the app. Each lazy route has a
 `hydrateFallbackElement` for a first visit straight to its URL.
 
 **State in the URL** where it matters: search query and filters (`?q=…&city=…&min_lpa=…`), and the open
-conversation (`?c=<id>`), so back/forward, reloads and shared links reproduce the screen.
+conversation (`?c=<id>`), the jobs being compared (`/app/compare?ids=a,b,c`), so back/forward, reloads and shared links reproduce the screen.
 
 ## Talking to the API (`src/lib/api.ts`)
 - One `api<T>(path, {method, body, form, auth, signal})` function. Errors become `ApiError` with the
@@ -97,6 +97,17 @@ Defined once in `src/index.css` as CSS variables; both themes; Tailwind reads th
   path is rebuilt by a ResizeObserver. Used once per screen: the live index on the landing page and the
   best match on For you.
 
+## Compare and "More like these" (2.0 Phase 3)
+- **Saved** has a checkbox per job (2–5) and a Compare button that opens `/app/compare?ids=…`; below the list,
+  **More like these** shows `GET /jobs/similar-to-saved` results as ordinary ranked rows.
+- **Compare** shows each job's fit score with the skills you have and lack, then for each neighbouring pair the
+  factors behind the gap. The API returns the three largest; the page adds an **Everything else** row
+  (gap minus the listed factors) so the numbers on screen always add up. A factor-by-factor table follows,
+  with "?" where a factor is unknown. Points use one decimal below 10 so a 0.4-point gap doesn't read as 0.
+- Decimals use proportional figures: this typeface spaces the decimal point like a digit in tabular mode.
+- Checked in a real browser against the live API at 1440 px (dark) and 390 px (light): no console errors, no
+  horizontal page scroll (the table scrolls inside its own box).
+
 ## Rendering model output safely
 `features/assistant/Reply.tsx` renders the assistant's replies (paragraphs, lists, **bold**, job
 references) by building React elements; it never uses `dangerouslySetInnerHTML`. `[job_id: …]` becomes a
@@ -109,7 +120,7 @@ with `role="alert"`; live regions for search results and assistant progress; dec
 `aria-hidden`; touch targets at least 36 px; tested at 390 px wide (the sidebar becomes a top bar with sign-out).
 
 ## Testing
-`npm test`: 28 tests in 9 files (Vitest + Testing Library + MSW):
+`npm test`: 32 tests in 10 files (Vitest + Testing Library + MSW):
 - API client: bearer token, single-flight refresh under concurrency, session expiry, error envelope.
 - Flows on the real route tree (`renderApp`): sign-in/up, redirects, rate-limit message; search from the
   URL; For you dismiss feedback; empty-profile guidance; application status moves; résumé review applying

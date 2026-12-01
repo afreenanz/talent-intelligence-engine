@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Each entry corr
 
 ## [Unreleased]
 
+### 2.0 Phase 3: Compare page
+- New Compare page; pick jobs to compare on the Saved page
+- "More like these" on the Saved page
+
 ### 2.0 Phase 2: Compare and similar-to-saved
 - Compare 2–5 jobs (API and assistant): which factors make one score higher, matched and missing skills
 - Jobs similar to your saved ones (API and assistant)

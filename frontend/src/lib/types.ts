@@ -43,7 +43,29 @@ export interface SearchHit {
   features?: Record<string, number> | null
   contributions?: Record<string, number> | null
   missing_features?: string[] | null
+  matched_skills?: string[] | null
+  missing_skills?: string[] | null
   job?: JobSummary | null
+}
+
+export interface ComparePair {
+  higher_job_id: string
+  lower_job_id: string
+  score_gap: number
+  /** points = how much this factor adds to the higher job's lead (negative favours the lower one) */
+  differences: { feature: string; points: number }[]
+  summary: string
+}
+
+export interface CompareResponse {
+  jobs: SearchHit[]
+  pairs: ComparePair[]
+  unknown_job_ids: string[]
+  weights_version: string
+}
+
+export interface SimilarToSavedResponse extends SearchResponse {
+  based_on: { job_id: string; title: string; company: string }[]
 }
 
 export interface SearchResponse {
