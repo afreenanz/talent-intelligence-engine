@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { setupServer } from 'msw/node'
@@ -89,8 +89,8 @@ it('picks saved jobs to compare and shows jobs like them', async () => {
   await userEvent.click(screen.getByRole('checkbox', { name: 'Compare Saved job 1 at Acme' }))
   await userEvent.click(screen.getByRole('checkbox', { name: 'Compare Saved job 3 at Acme' }))
   await userEvent.click(screen.getByRole('button', { name: 'Compare 2' }))
-  await screen.findByRole('heading', { name: 'Compare' })
-  expect(compareBodies[0]).toEqual({ job_ids: ['j1', 'j3'] })
+  // Wait for the request itself: the heading renders before the query fires.
+  await waitFor(() => expect(compareBodies[0]).toEqual({ job_ids: ['j1', 'j3'] }))
 })
 
 it('lists jobs similar to the saved ones', async () => {
