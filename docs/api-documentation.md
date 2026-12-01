@@ -17,7 +17,7 @@ when run natively, or through the site at `http://localhost:8090/docs` in Docker
 - Every response carries `X-Request-ID` (send your own to correlate logs).
 - Lists that can grow (jobs, saved jobs) use opaque `next_cursor` keyset pagination.
 
-**39 endpoints.**
+**41 endpoints.**
 
 ## health
 
@@ -56,6 +56,8 @@ when run natively, or through the site at `http://localhost:8090/docs` in Docker
 |---|---|---|---|---|
 | POST | `/api/v1/jobs/search` | Retrieve (lexical / dense / hybrid), then rank. | user | search: 120/min per user |
 | GET | `/api/v1/recommendations` | Jobs for you, from your profile alone. | user | search: 120/min per user |
+| GET | `/api/v1/jobs/similar-to-saved` | Jobs like the ones you saved (the average of their embeddings), ranked for you. | user | search: 120/min per user |
+| POST | `/api/v1/jobs/compare` | Rank 2-5 jobs you chose and show, for each neighbouring pair, which factors make the higher one score higher. | user | search: 120/min per user |
 
 ## jobs
 

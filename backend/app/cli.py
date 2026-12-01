@@ -240,7 +240,7 @@ def cmd_eval_agent(args: argparse.Namespace) -> int:
     # Pace requests to stay under the free tier's per-minute quota (429s observed at full speed).
     llm.min_interval_seconds = args.min_interval  # type: ignore[attr-defined]
     embedder = get_embedder()
-    cases = REPO_ROOT / "eval" / "datasets" / "agent_v1" / "cases.jsonl"
+    cases = REPO_ROOT / "eval" / "datasets" / args.dataset / "cases.jsonl"
     connection = get_engine().connect()
     outer = connection.begin()  # benchmark users, saves, conversations: all rolled back
     try:
@@ -254,7 +254,7 @@ def cmd_eval_agent(args: argparse.Namespace) -> int:
     stamp = datetime.now(UTC).strftime("%Y-%m-%d")
     report = REPO_ROOT / "eval" / "reports" / f"{stamp}-agent-benchmark.md"
     with get_sessionmaker()() as session:
-        ae.persist_and_report(session, results, summary, llm.model, report)
+        ae.persist_and_report(session, results, summary, llm.model, report, args.dataset)
     close_checkpointer()
     print(f"report: {report}")
     for k, v in summary.items():
@@ -430,6 +430,7 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_eval_personalization)
 
     p = sub.add_parser("eval-agent", help="agent benchmark against the live LLM (rolled back)")
+    p.add_argument("--dataset", default="agent_v2", help="folder under eval/datasets")
     p.add_argument("--min-interval", type=float, default=4.0, help="seconds between LLM calls")
     p.set_defaults(func=cmd_eval_agent)
 

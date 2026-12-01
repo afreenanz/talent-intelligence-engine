@@ -378,3 +378,56 @@ def test_declined_action_is_not_proposed_again_in_the_same_turn(
         "repeated_failure",
     ]
     assert db_session.scalar(select(func.count()).select_from(SavedJob)) == 0
+
+
+# ---------------------------------------------------------------- compare and similar tools
+
+
+def _ids(history: list[dict[str, Any]]) -> list[str]:
+    return [str(r["job_id"]) for r in last_tool_result(history, "search_jobs")["data"]["results"]]
+
+
+def test_compare_jobs_tool_returns_ranker_numbers(client: TestClient) -> None:
+    llm = use(
+        ScriptedToolLLM(
+            SEARCH,
+            tool_turn(("compare_jobs", lambda h: {"job_ids": _ids(h)[:2]})),
+            text_turn("They are close."),
+        )
+    )
+    h = auth_header(register_and_login(client))
+    body = client.post(CHAT, json={"message": "compare the top two"}, headers=h).json()
+    assert [t["tool"] for t in body["tool_calls"]] == ["search_jobs", "compare_jobs"]
+    data = last_tool_result(llm.calls[2], "compare_jobs")["data"]
+    assert [j["rank"] for j in data["jobs"]] == [1, 2]
+    assert len(data["gaps"]) == 1 and data["gaps"][0]["summary"]
+    # this user's profile is empty, so the job's required skill is listed as missing
+    assert data["jobs"][0]["matched_skills"] == [] and data["jobs"][0]["missing_skills"] == [
+        "Python"
+    ]
+
+
+def test_find_similar_to_saved_without_and_with_saved_jobs(client: TestClient) -> None:
+    llm = use(
+        ScriptedToolLLM(
+            tool_turn(("find_similar_to_saved", {})),
+            text_turn("You haven't saved any jobs yet."),
+            SEARCH,
+            tool_turn(("save_job", lambda h: {"job_id": first_job_id(h)})),
+            text_turn("Saved."),
+            tool_turn(("find_similar_to_saved", {"top_k": 5})),
+            text_turn("Here are similar jobs."),
+        )
+    )
+    h = auth_header(register_and_login(client))
+    first = client.post(CHAT, json={"message": "like my saved"}, headers=h).json()
+    out = last_tool_result(llm.calls[1], "find_similar_to_saved")
+    assert out["ok"] and out["data"]["results"] == [] and "no saved jobs" in out["data"]["note"]
+    conv = first["conversation_id"]
+    client.post(CHAT, json={"message": "save the first", "conversation_id": conv}, headers=h)
+    client.post(f"/api/v1/agent/conversations/{conv}/confirm", json={"approved": True}, headers=h)
+    client.post(CHAT, json={"message": "more like it", "conversation_id": conv}, headers=h)
+    data = last_tool_result(llm.calls[-1], "find_similar_to_saved")["data"]
+    saved_id = data["based_on"][0]["job_id"]
+    assert len(data["based_on"]) == 1
+    assert data["results"] and saved_id not in {r["job_id"] for r in data["results"]}
