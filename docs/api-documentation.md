@@ -17,7 +17,7 @@ when run natively, or through the site at `http://localhost:8090/docs` in Docker
 - Every response carries `X-Request-ID` (send your own to correlate logs).
 - Lists that can grow (jobs, saved jobs) use opaque `next_cursor` keyset pagination.
 
-**42 endpoints.**
+**43 endpoints.**
 
 ## health
 
@@ -125,3 +125,9 @@ when run natively, or through the site at `http://localhost:8090/docs` in Docker
 | GET | `/api/v1/evaluations` | List Runs | admin |  |
 | GET | `/api/v1/evaluations/{run_id}` | Get Run | admin |  |
 | POST | `/api/v1/evaluations/run` | Start Run | admin |  |
+
+## ops
+
+| Method | Path | Description | Auth | Limit |
+|---|---|---|---|---|
+| GET | `/api/v1/ops/metrics` | Request counts, error counts and latency per route since this API process started (admin only). | admin |  |
