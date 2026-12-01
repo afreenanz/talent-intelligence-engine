@@ -4,6 +4,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Each entry corr
 
 ## [Unreleased]
 
+### 2.0 Phase 1: Agent reliability
+- Agent no longer retries failed tool calls in the same turn, or re-proposes a declined action
+- Prompt agent_v2: no search filters the user didn't ask for (0/6, was 1–2/6, in two live runs)
+- CI fails below 75% test coverage (measured 77%)
+
 ### Documentation pass
 - docs/frontend.md, docs/deployment.md; database, evaluation and memory docs brought up to date
 - Generated API reference with a CI freshness check; backup and restore scripts (tested)

@@ -279,3 +279,102 @@ def test_conversations_are_private_and_deletable(client: TestClient) -> None:
 )
 def test_check_grounding_rules(text: str, seen: set[str], actions: set[str], n_issues: int) -> None:
     assert len(check_grounding(text, seen, actions)) == n_issues
+
+
+# ---------------------------------------------------------------- failed calls aren't retried
+
+
+@pytest.fixture
+def broken_search() -> Iterator[None]:
+    from sqlalchemy.exc import OperationalError
+
+    from app.domains.agent import tools as agent_tools
+
+    original = agent_tools.TOOLS["search_jobs"]
+
+    def broken(ctx: Any, args: Any) -> Any:
+        raise OperationalError("SELECT 1", {}, Exception("simulated outage"))
+
+    agent_tools.TOOLS["search_jobs"] = agent_tools.Tool(
+        original.name,
+        original.description,
+        original.input_model,
+        original.output_model,
+        broken,
+        original.consequential,
+    )
+    yield
+    agent_tools.TOOLS["search_jobs"] = original
+
+
+@pytest.mark.usefixtures("broken_search")
+def test_server_failure_blocks_further_calls_to_that_tool_this_turn(client: TestClient) -> None:
+    llm = use(
+        ScriptedToolLLM(
+            tool_turn(("search_jobs", {"query": "python"})),
+            tool_turn(("search_jobs", {"query": "backend"})),  # other arguments: still blocked
+            text_turn("Search isn't working right now."),
+        )
+    )
+    h = auth_header(register_and_login(client))
+    body = client.post(CHAT, json={"message": "python jobs"}, headers=h).json()
+    assert [t["error_code"] for t in body["tool_calls"]] == ["tool_failed", "repeated_failure"]
+    assert last_tool_result(llm.calls[2], "search_jobs")["error_code"] == "repeated_failure"
+
+
+def test_identical_failed_call_is_not_rerun_but_other_arguments_are(client: TestClient) -> None:
+    missing = "00000000-0000-4000-8000-000000000000"
+    use(
+        ScriptedToolLLM(
+            tool_turn(("get_job_details", {"job_id": missing})),
+            tool_turn(("get_job_details", {"job_id": missing})),
+            tool_turn(
+                ("get_job_details", {"job_id": "00000000-0000-4000-8000-000000000001"}),
+                ("search_jobs", {}),
+            ),
+            text_turn("That job doesn't exist."),
+        )
+    )
+    h = auth_header(register_and_login(client))
+    body = client.post(CHAT, json={"message": "job details"}, headers=h).json()
+    codes = [t["error_code"] for t in body["tool_calls"]]
+    assert codes == ["not_found", "repeated_failure", "not_found", None]  # other calls still run
+
+
+def test_failure_memory_resets_on_the_next_turn(client: TestClient) -> None:
+    missing = "00000000-0000-4000-8000-000000000000"
+    use(
+        ScriptedToolLLM(
+            tool_turn(("get_job_details", {"job_id": missing})),
+            text_turn("Not found."),
+            tool_turn(("get_job_details", {"job_id": missing})),
+            text_turn("Still not found."),
+        )
+    )
+    h = auth_header(register_and_login(client))
+    first = client.post(CHAT, json={"message": "details"}, headers=h).json()
+    again = client.post(
+        CHAT,
+        json={"message": "try again", "conversation_id": first["conversation_id"]},
+        headers=h,
+    ).json()
+    assert again["tool_calls"][0]["error_code"] == "not_found"  # ran again: new user turn
+
+
+def test_declined_action_is_not_proposed_again_in_the_same_turn(
+    client: TestClient, db_session: Session
+) -> None:
+    save_first = tool_turn(("save_job", lambda h: {"job_id": first_job_id(h)}))
+    use(ScriptedToolLLM(SEARCH, CITE_FIRST, save_first, save_first, text_turn("Not saved.")))
+    h = auth_header(register_and_login(client))
+    conv = client.post(CHAT, json={"message": "find"}, headers=h).json()["conversation_id"]
+    client.post(CHAT, json={"message": "save it", "conversation_id": conv}, headers=h)
+    done = client.post(
+        f"/api/v1/agent/conversations/{conv}/confirm", json={"approved": False}, headers=h
+    ).json()
+    assert done["status"] == "completed"  # no second confirmation card
+    assert [t["error_code"] for t in done["tool_calls"][-2:]] == [
+        "declined_by_user",
+        "repeated_failure",
+    ]
+    assert db_session.scalar(select(func.count()).select_from(SavedJob)) == 0

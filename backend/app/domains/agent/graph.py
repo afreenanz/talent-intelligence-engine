@@ -9,10 +9,15 @@ Invariants
 - Consequential tools run only after interrupt() returns an approval. The confirm node has
   NO side effects before interrupt(), because LangGraph re-runs the whole node on resume
   (verified 2026-11-18: the node body ran twice).
+- A failed tool call is not run again in the same turn: an identical call that already failed,
+  or any call to a tool that hit a server failure (`tool_failed`), gets `repeated_failure`
+  without running. Retrying can't help, and each retry costs a model call (measured: 3-4
+  retries per outage in the agent benchmark before this guard).
 - The final answer is checked deterministically: every job_id it mentions must have appeared in
   a tool result, and it may not claim a save or update that didn't succeed this turn.
 """
 
+import json
 import operator
 import re
 from collections.abc import Callable
@@ -53,6 +58,7 @@ class AgentState(TypedDict, total=False):
     grounding_retries: int
     final: dict[str, Any] | None
     trace: list[dict[str, Any]]  # tool calls this turn, for audit/evaluation
+    failed_calls: list[str]  # failure keys this turn (see _failure_keys)
 
 
 def turn_input(user_text: str) -> AgentState:
@@ -65,7 +71,32 @@ def turn_input(user_text: str) -> AgentState:
         "grounding_retries": 0,
         "final": None,
         "trace": [],
+        "failed_calls": [],
     }
+
+
+SERVER_FAILURE = "tool_failed"
+REPEATED_FAILURE = {
+    "ok": False,
+    "error_code": "repeated_failure",
+    "message": (
+        "Not run: this already failed in this turn and retrying won't help. "
+        "Tell the user what failed instead of calling it again."
+    ),
+}
+
+
+def _call_key(name: str, args: dict[str, Any]) -> str:
+    return f"{name}:{json.dumps(args, sort_keys=True, default=str)}"
+
+
+def _failure_keys(name: str, args: dict[str, Any], error_code: str | None) -> list[str]:
+    """Keys that block a repeat. A server failure blocks the whole tool for the turn
+    (other arguments won't fix an outage); any other error blocks only the same call."""
+    keys = [_call_key(name, args)]
+    if error_code == SERVER_FAILURE:
+        keys.append(f"{name}:*")
+    return keys
 
 
 def confirmation_summary(name: str, args: dict[str, Any]) -> str:
@@ -114,6 +145,7 @@ def build_graph(
         results: list[dict[str, Any]] = []
         pending: list[dict[str, Any]] = []
         trace = list(state.get("trace", []))
+        failed = list(state.get("failed_calls", []))
         seen: list[str] = []
         for call in state["history"][-1]["tool_calls"]:
             checked = agent_tools.validate_arguments(call["name"], call["arguments"])
@@ -136,16 +168,37 @@ def build_graph(
                 )
                 continue
             tool, args = checked
+            dumped = args.model_dump(mode="json")
+            if _call_key(tool.name, dumped) in failed or f"{tool.name}:*" in failed:
+                results.append(
+                    {
+                        "role": "tool",
+                        "call_id": call["call_id"],
+                        "name": tool.name,
+                        "result": REPEATED_FAILURE,
+                    }
+                )
+                trace.append(
+                    {
+                        "tool": tool.name,
+                        "arguments": dumped,
+                        "ok": False,
+                        "error_code": "repeated_failure",
+                    }
+                )
+                continue
             if tool.consequential:
                 pending.append(
                     {
                         "call_id": call["call_id"],
                         "name": tool.name,
-                        "arguments": args.model_dump(mode="json"),
+                        "arguments": dumped,
                     }
                 )
                 continue
             out = agent_tools.execute(tool, ctx, args)
+            if not out["ok"]:
+                failed += _failure_keys(tool.name, dumped, out.get("error_code"))
             seen += sorted(agent_tools.job_ids_in(out))
             results.append(
                 {"role": "tool", "call_id": call["call_id"], "name": tool.name, "result": out}
@@ -153,7 +206,7 @@ def build_graph(
             trace.append(
                 {
                     "tool": tool.name,
-                    "arguments": args.model_dump(mode="json"),
+                    "arguments": dumped,
                     "ok": out["ok"],
                     "error_code": out.get("error_code"),
                 }
@@ -162,6 +215,7 @@ def build_graph(
             "history": results,
             "pending": pending or None,
             "trace": trace,
+            "failed_calls": failed,
             "seen_job_ids": seen,
         }
 
@@ -186,6 +240,7 @@ def build_graph(
         approved = bool(decision.get("approved")) if isinstance(decision, dict) else bool(decision)
         results, trace = [], list(state.get("trace", []))
         succeeded = list(state.get("succeeded_actions", []))
+        failed = list(state.get("failed_calls", []))
         seen: list[str] = []
         for p in pending:
             if approved:
@@ -202,6 +257,8 @@ def build_graph(
                     "error_code": "declined_by_user",
                     "message": "The user declined this action. It was not performed.",
                 }
+            if not out["ok"]:  # declined or failed: don't propose the same call again this turn
+                failed += _failure_keys(p["name"], p["arguments"], out.get("error_code"))
             results.append(
                 {"role": "tool", "call_id": p["call_id"], "name": p["name"], "result": out}
             )
@@ -218,6 +275,7 @@ def build_graph(
             "history": results,
             "pending": None,
             "succeeded_actions": succeeded,
+            "failed_calls": failed,
             "trace": trace,
             "seen_job_ids": seen,
         }

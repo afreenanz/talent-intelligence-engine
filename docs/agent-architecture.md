@@ -30,6 +30,7 @@ stateDiagram-v2
 | Memory | Candidate context (profile + stated/learned preferences) is rebuilt from Postgres **every model call**; conversation history is in LangGraph checkpoints (`langgraph` schema) plus the `messages` table (ordered by a `seq` identity, not `created_at`) |
 | Limits | Max 6 model calls per turn (`fail_safe`); every outstanding call gets a result before stopping |
 | Failure | LLM unavailable → 503; tool DB error → rollback + `tool_failed` result |
+| No retries of failures | Within one turn, an identical call that already failed, or any call to a tool that hit `tool_failed`, returns `repeated_failure` without running; a declined action isn't proposed again. Resets on the next user message (added 2026-11-28; tested) |
 
 **Live run (2026-11-18), the brief's two examples:** "backend jobs in Bangalore, Python, distributed
 systems, preferably above 15 LPA" → `search_jobs(city=Bengaluru, min_salary=1500000, …)`, 3 real
@@ -38,6 +39,22 @@ I prefer backend over frontend" → `role_categories {prefer:[backend], avoid:[f
 → stored (`source=agent`) → recalled in a **new** conversation. Latency 1-11 s per turn.
 **Observed weaknesses** (to measure in Milestone 7): it added an unrequested `employment_type=full_time`,
 and it treated "preferably above 15 LPA" as a hard filter.
+
+**Fixed 2026-11-28 (prompt `agent_v2` + the retry guard), measured on the same 23 cases:**
+
+| | Before (2 runs, 11-17) | After (2 runs, 11-28) |
+|---|---|---|
+| Cases with unrequested filters | 1/6, 2/6 | **0/6, 0/6** |
+| `search_jobs` calls in the outage case | 3, 4 | **1, 1** |
+| Tool success rate | 0.786 (run 2) | 0.88, 0.88 |
+| Tasks passed | 23/23, 23/23 | 23/23, 22/23 |
+| Factual consistency (title + company + id on one line) | 40/40, 39/39 | 36/38, 38/39 |
+
+The filter fix is a prompt rule, so it is measured, not guaranteed; the retry fix is code and is unit-tested.
+Not caused by these changes as far as I can tell, but reported: run 2 answered `job_details` with
+`explain_job_match` instead of `get_job_details` (facts right, required tool missing), and the factual
+misses are lines that cited a job without its title on the same line. Reports:
+`eval/reports/2026-11-28-agent-benchmark-run{1,2}.md`.
 
 
 ## State

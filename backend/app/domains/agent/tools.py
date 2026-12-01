@@ -604,7 +604,7 @@ def execute(tool: Tool, ctx: ToolContext, args: BaseModel) -> dict[str, Any]:
         return {
             "ok": False,
             "error_code": "tool_failed",
-            "message": "The tool failed. Try again later.",
+            "message": "The tool failed because of a server problem. Retrying won't help now.",
         }
 
 

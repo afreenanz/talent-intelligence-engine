@@ -1,10 +1,17 @@
 # Project Status
 
-_Last updated: 2026-11-18_
+_Last updated: 2026-12-01_
 
-**Current milestone:** Documentation pass, **awaiting review** (M10 merged, PR #13; 11A real-job feed parked, PR #15 closed)
-**Next:** nothing planned
+**Current milestone:** 2.0 Phase 1 (agent reliability), PR #17 (docs pass merged, PR #16)
+**Next:** 2.0 Phase 2: `compare_jobs` and `find_similar_to_saved` agent tools (awaiting approval)
 **Decision (2026-11-18):** runs on the laptop only; no cloud hosting (free tiers have too little RAM for the models)
+
+## 2.0 Phase 1: Agent reliability (verified 2026-11-28)
+- [x] Audit of the 2.0 brief against the code: most of it already built; gaps listed (comparison, similar-to-saved, account deletion, conflict prompt)
+- [x] Graph guard: a failed call isn't re-run in the same turn; a server failure blocks that tool until the next message; declined actions aren't re-proposed
+- [x] Prompt agent_v2: only filters the user asked for; benchmark records the real prompt version
+- [x] Two live benchmark runs: unrequested filters 0/6 (was 1–2/6), one call per outage (was 3–4), tasks 23/23 and 22/23
+- [x] CI coverage floor 75% (measured 77.03%); 330 backend tests
 
 ## Documentation pass (verified 2026-11-19)
 - [x] database-design.md rebuilt from the live schema (columns, indexes, constraints, enums, migrations; deviations from design called out)

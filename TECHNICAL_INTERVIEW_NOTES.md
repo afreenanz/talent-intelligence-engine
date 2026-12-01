@@ -211,6 +211,14 @@ is the actual exercise.
 168. Search got 8 ms slower in Milestone 8B. Why was that the right trade?
 169. Name three known gaps a real deployment would need closed first.
 
+## 2.0 Phase 1: Agent reliability
+170. The agent called a broken tool 3–4 times. Why fix that in the graph, not only in the prompt?
+171. Why does a server failure block the whole tool for the turn, but a "not found" only blocks the identical call?
+172. Why does the block reset on the next user message?
+173. You fixed unrequested filters with a prompt rule. How do you know it worked, and why can't you say it's guaranteed?
+174. Run 2 failed a case the earlier runs passed. How do you decide whether your change caused it?
+175. Why a coverage floor (75%) rather than a target like 90%? What is the uncovered 23%?
+
 ---
 
 # How to talk about this project
@@ -251,7 +259,8 @@ stages lifted MAP@100 from 0.74 to 0.81, and I can tell you which of my results 
 - The job data is synthetic; only ranking was tested on human labels, and on just 10 queries.
 - Personalization numbers come from simulated users.
 - The extraction fixes were designed after seeing the first run, so that score is optimistic.
-- The assistant sometimes adds an unrequested filter, and retries a failing tool three times.
+- The assistant's tool choice still varies between runs (22/23 in one run). Unrequested filters and
+  retries were fixed and re-measured; the filter fix is a prompt rule, so it isn't guaranteed.
 - No account deletion, email verification or password reset.
 
 ## What I'd do next
