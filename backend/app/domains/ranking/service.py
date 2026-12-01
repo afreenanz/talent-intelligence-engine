@@ -23,9 +23,10 @@ from app.domains.ranking.cross_encoder import Reranker, sigmoid
 from app.domains.ranking.explain import explain
 from app.domains.ranking.features import CandidateFacts, FeatureVector, JobFacts, compute_features
 from app.domains.ranking.weighted import WeightedRanker
-from app.domains.search.indexing import candidate_text, job_text
+from app.domains.search.indexing import candidate_text, candidate_vector, job_text
 from app.domains.search.models import JobEmbedding
-from app.domains.search.schemas import RetrievalResult
+from app.domains.search.schemas import RetrievalResult, RetrievedJob
+from app.integrations.embeddings.base import Embedder
 
 RankingStage = Literal["none", "features", "features+cross_encoder"]
 CROSS_ENCODER_TOP_N = 50
@@ -49,6 +50,8 @@ class RankedJob:
     personalization: float = 0.0
     role_categories: list[str] = field(default_factory=list)
     exploration: bool = False
+    matched_skills: list[str] = field(default_factory=list)  # job's core skills the candidate has
+    missing_skills: list[str] = field(default_factory=list)  # job's core skills they lack
 
 
 @dataclass
@@ -164,6 +167,8 @@ def rank_jobs(
                 lexical_rank=r.lexical_rank,
                 semantic_rank=r.semantic_rank,
                 role_categories=sorted(c.value for c in cats),
+                matched_skills=sorted(names.get(s, str(s)) for s in fv.matched_core),
+                missing_skills=sorted(names.get(s, str(s)) for s in fv.missing_core),
             )
         )
     # Ties broken by retrieval order (stable sort), so output is deterministic.
@@ -200,6 +205,43 @@ def rank_jobs(
         ranked = _explore(ranked, top_k, explore_slots)
 
     return RankingOutput(ranked[:top_k], stage, ranker.version, timings)
+
+
+def rank_specific_jobs(
+    session: Session,
+    job_ids: list[uuid.UUID],
+    *,
+    ranker: WeightedRanker,
+    candidate_id: uuid.UUID,
+    embedder: Embedder,
+    personalization: PersonalizationContext | None = None,
+) -> tuple[RankingOutput, list[uuid.UUID]]:
+    """Rank jobs the caller already chose (compare, explain), not retrieved ones.
+
+    Every job gets the same retrieval score (there was no query), and semantic similarity is
+    measured against the candidate's profile vector when the profile has one. Returns the ranking
+    and the ids that don't exist."""
+    unique = list(dict.fromkeys(job_ids))
+    known = set(session.scalars(select(Job.id).where(Job.id.in_(unique))))
+    profile = _load_profile(session, candidate_id)
+    retrieved = RetrievalResult(
+        jobs=[RetrievedJob(job_id=i, fused_score=1.0) for i in unique if i in known],
+        mode="hybrid",
+        lexical_query=None,
+        used_candidate_vector=False,
+        query_vector=candidate_vector(session, profile, embedder) if profile else None,
+    )
+    out = rank_jobs(
+        session,
+        retrieved,
+        ranker=ranker,
+        candidate_id=candidate_id,
+        query=None,
+        embedding_model=embedder.spec.name,
+        top_k=len(unique),
+        personalization=personalization,
+    )
+    return out, [i for i in unique if i not in known]
 
 
 def _explore(ranked: list[RankedJob], top_k: int, slots: int) -> list[RankedJob]:

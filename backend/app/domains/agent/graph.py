@@ -45,6 +45,17 @@ _PREF_CLAIM = re.compile(
 )
 
 
+# "was not added", "haven't saved", "never stored": a negated claim is not a claim.
+_NEGATED = re.compile(r"(?:\bnot|n't|\bnever)\b[\w\s]{0,12}$", re.I)
+
+
+def _claims(pattern: re.Pattern[str], text: str) -> bool:
+    return any(
+        not _NEGATED.search(text[max(0, m.start() - 24) : m.start()])
+        for m in pattern.finditer(text)
+    )
+
+
 def _union(a: list[str], b: list[str]) -> list[str]:
     return sorted(set(a) | set(b))
 
@@ -347,9 +358,9 @@ def check_grounding(text: str, seen_job_ids: set[str], succeeded_actions: set[st
     unknown = sorted({m.lower() for m in _UUID.findall(text)} - {s.lower() for s in seen_job_ids})
     if unknown:
         issues.append(f"mentions job_id(s) not returned by any tool: {', '.join(unknown)}")
-    if _SAVE_CLAIM.search(text) and "save_job" not in succeeded_actions:
+    if _claims(_SAVE_CLAIM, text) and "save_job" not in succeeded_actions:
         issues.append("claims a job was saved, but save_job did not succeed in this turn")
-    if _PREF_CLAIM.search(text) and "update_candidate_preferences" not in succeeded_actions:
+    if _claims(_PREF_CLAIM, text) and "update_candidate_preferences" not in succeeded_actions:
         issues.append(
             "claims a preference was stored, but update_candidate_preferences did not succeed"
         )

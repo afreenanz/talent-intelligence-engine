@@ -4,6 +4,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Each entry corr
 
 ## [Unreleased]
 
+### 2.0 Phase 2: Compare and similar-to-saved
+- Compare 2–5 jobs (API and assistant): which factors make one score higher, matched and missing skills
+- Jobs similar to your saved ones (API and assistant)
+- Fixed: the assistant ignored the "skills to use" preference; the grounding check misread negated claims
+- Assistant questions impossible values such as a negative salary
+
 ### 2.0 Phase 1: Agent reliability
 - Agent no longer retries failed tool calls in the same turn, or re-proposes a declined action
 - Prompt agent_v2: no search filters the user didn't ask for (0/6, was 1–2/6, in two live runs)

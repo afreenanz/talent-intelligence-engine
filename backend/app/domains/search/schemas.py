@@ -110,6 +110,8 @@ class SearchHit(BaseModel):
     features: dict[str, float] | None = None
     contributions: dict[str, float] | None = None
     missing_features: list[str] | None = None
+    matched_skills: list[str] | None = Field(default=None, description="Compare only")
+    missing_skills: list[str] | None = Field(default=None, description="Compare only")
     job: JobSummary | None = Field(
         default=None,
         description="Display fields (location, salary, work mode) for the card",
@@ -127,3 +129,39 @@ class SearchResponse(BaseModel):
     lexical_query: str | None
     used_profile: bool
     timings_ms: dict[str, float]
+
+
+class BasisJob(BaseModel):
+    job_id: uuid.UUID
+    title: str
+    company: str
+
+
+class SimilarToSavedResponse(SearchResponse):
+    based_on: list[BasisJob] = Field(description="The saved jobs whose average defined 'similar'")
+
+
+class CompareRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    job_ids: list[uuid.UUID] = Field(min_length=2, max_length=5)
+
+
+class CompareDifference(BaseModel):
+    feature: str = Field(description="A ranking feature, or 'preferences' (personalization)")
+    points: float = Field(description="Score points this factor adds to the higher job's lead")
+
+
+class ComparePair(BaseModel):
+    higher_job_id: uuid.UUID
+    lower_job_id: uuid.UUID
+    score_gap: float
+    differences: list[CompareDifference]
+    summary: str
+
+
+class CompareResponse(BaseModel):
+    jobs: list[SearchHit] = Field(description="Best first, with matched and missing skills")
+    pairs: list[ComparePair] = Field(description="Each job against the next one down")
+    unknown_job_ids: list[uuid.UUID]
+    weights_version: str

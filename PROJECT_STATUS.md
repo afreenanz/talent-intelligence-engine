@@ -2,9 +2,16 @@
 
 _Last updated: 2026-12-01_
 
-**Current milestone:** 2.0 Phase 1 (agent reliability), PR #17 (docs pass merged, PR #16)
-**Next:** 2.0 Phase 2: `compare_jobs` and `find_similar_to_saved` agent tools (awaiting approval)
+**Current milestone:** 2.0 Phases 2–4 (compare, similar-to-saved, Compare page, account deletion, conflict check)
+**Next:** review of the 2.0 work
 **Decision (2026-11-18):** runs on the laptop only; no cloud hosting (free tiers have too little RAM for the models)
+
+## 2.0 Phase 2: Compare and similar-to-saved (verified 2026-12-01)
+- [x] `POST /jobs/compare` + `compare_jobs` tool: same ranker; per pair, factor gaps that add up to the score gap; matched/missing skills
+- [x] `GET /jobs/similar-to-saved` + `find_similar_to_saved` tool: saved-job centroid → dense retrieval (saved excluded) → ranking
+- [x] Fixed: the agent's personalization skipped `skills_to_use` (one shared builder); grounding check flagged negated claims
+- [x] Prompt agent_v3 (impossible values, new tools); dataset agent_v2 (26 cases): 25/26 then 26/26 after the checker fix
+- [x] 345 backend tests
 
 ## 2.0 Phase 1: Agent reliability (verified 2026-11-28)
 - [x] Audit of the 2.0 brief against the code: most of it already built; gaps listed (comparison, similar-to-saved, account deletion, conflict prompt)

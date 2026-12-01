@@ -219,6 +219,14 @@ is the actual exercise.
 174. Run 2 failed a case the earlier runs passed. How do you decide whether your change caused it?
 175. Why a coverage floor (75%) rather than a target like 90%? What is the uncovered 23%?
 
+## 2.0 Phase 2: Compare and similar-to-saved
+176. Why do the listed differences in a comparison add up exactly to the score gap? When would that stop being true (hint: the cross-encoder)?
+177. Why give every compared job the same retrieval score?
+178. Why a centroid of saved-job embeddings? What goes wrong when someone saves a backend job and a design job?
+179. The benchmark flagged "the job was not added to your saved list" as a false claim. Whose bug was it, and how did you fix it without letting real claims through?
+180. You found the agent ignored the skills_to_use preference. Why did that happen, and what change prevents it recurring?
+181. Why version the dataset (agent_v2) instead of adding cases to agent_v1?
+
 ---
 
 # How to talk about this project
@@ -239,7 +247,7 @@ stages lifted MAP@100 from 0.74 to 0.81, and I can tell you which of my results 
    model; missing data is neutral, not a penalty. A cross-encoder adds accuracy but costs ~420 ms, so it's opt-in.
 4. **Personalization:** stated preferences beat learned ones; learning comes only from real clicks, never
    from impressions. My first version had a feedback loop, so I added an exploration slot and a preference channel.
-5. **Assistant:** LangGraph with ten typed tools; identity comes from auth, never the model; saves and
+5. **Assistant:** LangGraph with twelve typed tools; identity comes from auth, never the model; saves and
    preference changes pause for confirmation; replies are checked against tool output.
 6. **Résumés:** Gemini extracts, then code verifies: skills not in the PDF are dropped, and the user reviews everything.
 7. **Ops:** one Docker command starts seven services; Celery for slow work; rate limits; CI builds and

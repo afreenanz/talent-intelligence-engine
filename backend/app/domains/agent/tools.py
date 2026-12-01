@@ -27,12 +27,15 @@ from app.domains.candidates import service as candidates
 from app.domains.interactions import service as activity
 from app.domains.jobs.models import Job, JobSkill
 from app.domains.personalization.adjust import PersonalizationContext
+from app.domains.personalization.context import personalization_for
 from app.domains.preferences import service as prefs
 from app.domains.preferences.schemas import PreferenceKey
-from app.domains.ranking.service import rank_jobs
+from app.domains.ranking.compare import MAX_COMPARE, compare_jobs
+from app.domains.ranking.service import rank_jobs, rank_specific_jobs
 from app.domains.ranking.weighted import WeightedRanker
-from app.domains.search.schemas import JobFilters, RetrievalResult, RetrievedJob
+from app.domains.search.schemas import JobFilters
 from app.domains.search.service import EmptySearchError, retrieve_jobs
+from app.domains.search.similar import similar_to_saved
 from app.integrations.embeddings.base import Embedder
 from app.integrations.llm.base import ToolSpec
 from app.integrations.llm.gemini import _provider_schema
@@ -89,9 +92,7 @@ def _hit(job: Job, score: float | None = None, reasons: list[str] | None = None)
 
 
 def _personalization(ctx: ToolContext) -> PersonalizationContext:
-    return PersonalizationContext.from_preferences(
-        prefs.effective_preferences(ctx.session, ctx.candidate_id)
-    )
+    return personalization_for(ctx.session, ctx.candidate_id)
 
 
 # ---------------------------------------------------------------- 1. search_jobs
@@ -242,24 +243,14 @@ class RankJobsOut(_Out):
 
 
 def _rank_ids(ctx: ToolContext, ids: list[uuid.UUID]) -> tuple[Any, list[uuid.UUID]]:
-    known = set(ctx.session.scalars(select(Job.id).where(Job.id.in_(ids))))
-    retrieved = RetrievalResult(
-        jobs=[RetrievedJob(job_id=i, fused_score=1.0) for i in dict.fromkeys(ids) if i in known],
-        mode="hybrid",
-        lexical_query=None,
-        used_candidate_vector=False,
-    )
-    out = rank_jobs(
+    return rank_specific_jobs(
         ctx.session,
-        retrieved,
+        ids,
         ranker=ctx.ranker,
         candidate_id=ctx.candidate_id,
-        query=None,
-        embedding_model=ctx.embedder.spec.name,
-        top_k=len(ids),
+        embedder=ctx.embedder,
         personalization=_personalization(ctx),
     )
-    return out, [i for i in ids if i not in known]
 
 
 def rank_jobs_tool(ctx: ToolContext, args: RankJobsIn) -> RankJobsOut:
@@ -473,6 +464,121 @@ def get_application_status(ctx: ToolContext, args: ApplicationStatusIn) -> Appli
     )
 
 
+# ---------------------------------------------------------------- 11. compare_jobs
+
+
+class CompareJobsIn(_In):
+    job_ids: list[uuid.UUID] = Field(min_length=2, max_length=MAX_COMPARE)
+
+
+class ComparedJob(_Out):
+    job_id: uuid.UUID
+    title: str
+    company: str
+    rank: int
+    match_score: float
+    matched_skills: list[str]
+    missing_skills: list[str]
+    missing_information: list[str]
+
+
+class FactorGap(_Out):
+    factor: str
+    points: float
+
+
+class CompareGap(_Out):
+    higher_job_id: uuid.UUID
+    lower_job_id: uuid.UUID
+    score_gap: float
+    biggest_differences: list[FactorGap]
+    summary: str
+
+
+class CompareJobsOut(_Out):
+    jobs: list[ComparedJob]
+    gaps: list[CompareGap]
+    unknown_job_ids: list[uuid.UUID]
+
+
+def compare_jobs_tool(ctx: ToolContext, args: CompareJobsIn) -> CompareJobsOut:
+    result = compare_jobs(
+        ctx.session,
+        args.job_ids,
+        ranker=ctx.ranker,
+        candidate_id=ctx.candidate_id,
+        embedder=ctx.embedder,
+        personalization=_personalization(ctx),
+    )
+    if len(result.jobs) < 2:
+        raise ToolError("not_found", "At least two of these job ids must exist to compare them.")
+    return CompareJobsOut(
+        jobs=[
+            ComparedJob(
+                job_id=r.job_id,
+                title=r.title,
+                company=r.company,
+                rank=i,
+                match_score=round(r.score, 3),
+                matched_skills=r.matched_skills,
+                missing_skills=r.missing_skills,
+                missing_information=r.missing_features,
+            )
+            for i, r in enumerate(result.jobs, start=1)
+        ],
+        gaps=[
+            CompareGap(
+                higher_job_id=g.higher.job_id,
+                lower_job_id=g.lower.job_id,
+                score_gap=g.score_gap,
+                biggest_differences=[
+                    FactorGap(factor=d.feature, points=d.points) for d in g.differences
+                ],
+                summary=g.sentence(),
+            )
+            for g in result.pairs
+        ],
+        unknown_job_ids=result.unknown_job_ids,
+    )
+
+
+# ---------------------------------------------------------------- 12. find_similar_to_saved
+
+
+class SimilarIn(_In):
+    top_k: int = Field(default=5, ge=1, le=MAX_RESULTS)
+
+
+class SimilarOut(_Out):
+    based_on: list[JobHit]
+    results: list[JobHit]
+    note: str | None = None
+
+
+def find_similar_to_saved(ctx: ToolContext, args: SimilarIn) -> SimilarOut:
+    try:
+        retrieved, basis = similar_to_saved(ctx.session, ctx.candidate_id, ctx.embedder)
+    except EmptySearchError as exc:
+        return SimilarOut(based_on=[], results=[], note=exc.message)
+    ranked = rank_jobs(
+        ctx.session,
+        retrieved,
+        ranker=ctx.ranker,
+        candidate_id=ctx.candidate_id,
+        query=None,
+        embedding_model=ctx.embedder.spec.name,
+        top_k=args.top_k,
+        personalization=_personalization(ctx),
+    )
+    ids = [r.job_id for r in ranked.jobs] + [b[0] for b in basis]
+    jobs = {j.id: j for j in ctx.session.scalars(select(Job).where(Job.id.in_(ids)))}
+    return SimilarOut(
+        based_on=[_hit(jobs[i]) for i, _t, _c in basis if i in jobs],
+        results=[_hit(jobs[r.job_id], r.score, r.explanation) for r in ranked.jobs],
+        note=None if ranked.jobs else "No other active jobs are similar to your saved ones.",
+    )
+
+
 # ---------------------------------------------------------------- registry and execution
 
 
@@ -559,6 +665,22 @@ TOOLS: dict[str, Tool] = {
             EmptyIn,
             PreferencesOut,
             get_candidate_preferences,
+        ),
+        Tool(
+            "compare_jobs",
+            "Compare 2-5 jobs (by job_id) for this user: rank, score, matched and missing "
+            "skills, and which factors make each job score higher than the next.",
+            CompareJobsIn,
+            CompareJobsOut,
+            compare_jobs_tool,
+        ),
+        Tool(
+            "find_similar_to_saved",
+            "Find active jobs similar to the user's saved jobs (excluding the saved ones), "
+            "ranked for this user.",
+            SimilarIn,
+            SimilarOut,
+            find_similar_to_saved,
         ),
         Tool(
             "get_application_status",
