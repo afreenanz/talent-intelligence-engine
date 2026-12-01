@@ -28,6 +28,7 @@ export const routes = [
       { path: 'assistant', ...page(() => import('@/pages/app/Assistant')) },
       { path: 'jobs/:id', ...page(() => import('@/pages/app/JobDetail')) },
       { path: 'saved', ...page(() => import('@/pages/app/Saved')) },
+      { path: 'compare', ...page(() => import('@/pages/app/Compare')) },
       { path: 'applications', ...page(() => import('@/pages/app/Applications')) },
       { path: 'resume', ...page(() => import('@/pages/app/Resume')) },
       { path: 'preferences', ...page(() => import('@/pages/app/Preferences')) },

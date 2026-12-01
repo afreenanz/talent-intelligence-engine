@@ -6,6 +6,11 @@ _Last updated: 2026-12-01_
 **Next:** review of the 2.0 work
 **Decision (2026-11-18):** runs on the laptop only; no cloud hosting (free tiers have too little RAM for the models)
 
+## 2.0 Phase 3: Compare page (verified 2026-12-01)
+- [x] `/app/compare?ids=…`: fit scores, skills you have/lack, per-pair factor gaps (with an "Everything else" remainder so they add up), factor table
+- [x] Saved: pick 2–5 to compare; "More like these" from similar-to-saved
+- [x] 32 frontend tests (4 new); browser-checked against the live API at 1440 px dark and 390 px light
+
 ## 2.0 Phase 2: Compare and similar-to-saved (verified 2026-12-01)
 - [x] `POST /jobs/compare` + `compare_jobs` tool: same ranker; per pair, factor gaps that add up to the score gap; matched/missing skills
 - [x] `GET /jobs/similar-to-saved` + `find_similar_to_saved` tool: saved-job centroid → dense retrieval (saved excluded) → ranking
