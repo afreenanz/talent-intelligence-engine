@@ -4,6 +4,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Each entry corr
 
 ## [Unreleased]
 
+### 2.0 Phase 4: Account deletion and conflicts
+- Delete your account and all its data from the new Account page
+- The assistant's confirmation card shows which earlier preference a change replaces
+
 ### 2.0 Phase 3: Compare page
 - New Compare page; pick jobs to compare on the Saved page
 - "More like these" on the Saved page

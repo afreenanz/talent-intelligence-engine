@@ -3,8 +3,9 @@ from fastapi import APIRouter, Depends, status
 from app.api.deps import CurrentUser, DbSession, SettingsDep
 from app.core.errors import PermissionDeniedError
 from app.core.rate_limit import LOGIN, REGISTER, by_ip
-from app.domains.auth import service
+from app.domains.auth import deletion, service
 from app.domains.auth.schemas import (
+    DeleteAccountRequest,
     LoginRequest,
     RefreshRequest,
     RegisterRequest,
@@ -48,3 +49,11 @@ def logout(body: RefreshRequest, session: DbSession) -> None:
 def me(user: CurrentUser) -> UserOut:
     """The signed-in account (email, admin flag). The profile lives at /candidates/me."""
     return UserOut.model_validate(user)
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(by_ip(LOGIN))])
+def delete_me(body: DeleteAccountRequest, user: CurrentUser, session: DbSession) -> None:
+    """Permanently delete your account and all its data: profile, résumés (and their files),
+    saved jobs, applications, activity, preferences and assistant conversations. Needs your
+    password. Can't be undone."""
+    deletion.delete_account(session, user, body.password)

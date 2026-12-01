@@ -438,3 +438,31 @@ def test_find_similar_to_saved_without_and_with_saved_jobs(client: TestClient) -
     saved_id = data["based_on"][0]["job_id"]
     assert len(data["based_on"]) == 1
     assert data["results"] and saved_id not in {r["job_id"] for r in data["results"]}
+
+
+def test_confirmation_shows_the_preference_it_replaces(client: TestClient) -> None:
+    change = tool_turn(
+        ("update_candidate_preferences", {"key": "location_type", "value": {"value": "onsite"}})
+    )
+    use(ScriptedToolLLM(change, change))  # one call per user; both pause for confirmation
+    h = auth_header(register_and_login(client))
+    client.put(
+        "/api/v1/candidates/me/preferences/location_type",
+        json={"value": {"value": "remote"}},
+        headers=h,
+    )
+    paused = client.post(CHAT, json={"message": "I want onsite jobs now"}, headers=h).json()
+    (action,) = paused["pending_actions"]
+    assert action["current"] == {"value": {"value": "remote"}, "stated_by_user": True}
+    assert "replaces what you set earlier: {'value': 'remote'}" in action["summary"]
+
+    # Survives a reload: the stored pending action carries it too.
+    conv = client.get(f"/api/v1/agent/conversations/{paused['conversation_id']}", headers=h).json()
+    stored = conv["messages"][-1]["tool_metadata"]["pending_actions"][0]
+    assert conv["awaiting_confirmation"] and stored["current"]["value"] == {"value": "remote"}
+
+    # Nothing to replace: no "current", no "replaces" text.
+    h2 = auth_header(register_and_login(client, email="new@example.com"))
+    fresh = client.post(CHAT, json={"message": "onsite please"}, headers=h2).json()
+    assert fresh["pending_actions"][0]["current"] is None
+    assert "replaces" not in fresh["pending_actions"][0]["summary"]

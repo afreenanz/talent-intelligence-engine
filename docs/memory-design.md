@@ -50,9 +50,12 @@ the ranker couldn't use them.
 6. **Structured recall.** Memory is loaded as the candidate's few preference rows, not by vector search:
    deterministic and enough at this scale.
 
-**Not built (changed from design):** the design said a request contradicting a stated preference would
-trigger a confirmation that names the conflict. Every preference change is confirmed, but the card shows
-the new value, not the old one; the previous value appears in the assistant's reply after the change.
+**Conflicts are named before approval (2.0 Phase 4).** The confirmation card for a preference change carries
+`current`: the value it would replace and whether the user stated it or it was learned. The card reads
+"This replaces what you set earlier: Remote" (or "…what was learned from your activity…"); nothing is shown when
+there is nothing to replace or the value is unchanged. Reading the current value happens in the confirm node
+before `interrupt()`; that is a read, so re-running the node on resume is harmless. Earlier versions showed
+only the new value.
 
 ## User control
 - `GET /api/v1/candidates/me/preferences` returns everything stored, stated and learned, with source,
@@ -61,4 +64,5 @@ the new value, not the old one; the previous value appears in the assistant's re
   can't be deleted directly; a stated preference overrides them).
 - The **Preferences page** lists all seven keys; learned values are shown with their confidence, and struck
   through when a stated preference overrides them.
-- Deleting the account (a database cascade; there's no endpoint yet, see security.md) removes all of it.
+- Deleting the account (`DELETE /api/v1/auth/me`, the Account page) removes all of it: database rows by cascade,
+  then the uploaded files and the assistant's LangGraph checkpoints (see security.md).

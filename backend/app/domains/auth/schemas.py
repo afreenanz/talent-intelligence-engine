@@ -28,6 +28,10 @@ class LoginRequest(_StrictModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class DeleteAccountRequest(_StrictModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
 class RefreshRequest(_StrictModel):
     refresh_token: str = Field(min_length=20, max_length=200)
 

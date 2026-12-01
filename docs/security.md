@@ -56,7 +56,11 @@
 
 ## Known gaps (not built)
 
-- No account deletion or data export endpoint. A real deployment would need both (right to erasure).
+- **Account deletion** (2.0 Phase 4): `DELETE /api/v1/auth/me` with the password (rate-limited like sign-in).
+  Rows go by ON DELETE CASCADE in one commit; after the commit, résumé files and LangGraph checkpoints (which
+  aren't foreign-keyed) are removed. Tested end to end, including that another user's data is untouched. A wrong
+  password returns 400, not 401, because the client treats 401 as an expired session. The shared demo account
+  can't be deleted (403), so a visitor on a share link can't remove it. Still missing: **data export**.
 - No email verification or password reset (there is no email sending).
 - No audit log of admin actions.
 - Quick tunnels are meant for testing: no uptime guarantee, and anyone with the link can open the site.

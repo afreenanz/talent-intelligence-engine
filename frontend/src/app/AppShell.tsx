@@ -1,8 +1,8 @@
 import {
   Bookmark, Bot, BriefcaseBusiness, FileText, FlaskConical, LayoutDashboard, LogOut, Moon, Search,
-  SlidersHorizontal, Sparkles, Sun,
+  SlidersHorizontal, Sparkles, Sun, UserRound,
 } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet } from 'react-router'
 
 import { Mark } from '@/components/brand/Mark'
 import { useAuth } from '@/features/auth/context'
@@ -32,6 +32,10 @@ export function AppShell() {
           <Mark /> <span className="truncate">Talent Engine</span>
           {/* Phones: the account controls live in the top bar (the sidebar footer is hidden). */}
           <div className="ml-auto flex gap-1 md:hidden">
+            <Link to="/app/account" aria-label="Account"
+              className="rounded-md p-2 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground">
+              <UserRound className="size-4" aria-hidden="true" />
+            </Link>
             <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               className="rounded-md p-2 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
@@ -60,7 +64,10 @@ export function AppShell() {
           ))}
         </nav>
         <div className="mt-auto hidden border-t border-sidebar-border p-3 md:block">
-          <p className="truncate px-2 pb-2 text-small text-muted-foreground" title={account?.email}>{account?.email}</p>
+          <Link to="/app/account" title={`${account?.email ?? ''}: account settings`}
+            className="block truncate rounded-md px-2 pb-2 text-small text-muted-foreground hover:text-foreground hover:underline">
+            {account?.email}
+          </Link>
           <div className="flex gap-1">
             <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               className="flex flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-small text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
