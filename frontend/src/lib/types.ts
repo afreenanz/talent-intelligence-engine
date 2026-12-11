@@ -21,11 +21,14 @@ export interface JobSummary {
   status: 'active' | 'expired' | 'duplicate' | 'removed'
   listed_at: string
   expires_at: string | null
+  /** "synthetic_v1" for sample data, or a company board such as "greenhouse:okta" */
+  source: string
+  /** the original posting on the company's site (real listings only) */
+  apply_url: string | null
 }
 
 export interface JobDetail extends JobSummary {
   description: string
-  source: string
   posted_at: string | null
   skills: { skill_id: number; name: string; importance: SkillImportance }[]
 }
@@ -78,6 +81,7 @@ export interface SearchResponse {
 }
 
 export interface JobFilters {
+  listing?: 'real' | 'sample'
   city?: string
   location_type?: LocationType
   employment_type?: EmploymentType

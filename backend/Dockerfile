@@ -32,6 +32,7 @@ ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 COPY backend/ ./
 COPY data/taxonomy /app/data/taxonomy
 COPY data/synthetic /app/data/synthetic
+COPY data/job_boards /app/data/job_boards
 COPY eval /app/eval
 
 # Run as an unprivileged user; it may write only uploads, eval reports and the beat schedule.

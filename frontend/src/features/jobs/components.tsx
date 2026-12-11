@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { type HitContext, sendFeedback, useSavedIds, useToggleSave } from '@/features/jobs/api'
-import { FEATURE_LABEL, JOB_TYPE, WORK_MODE, ago, experience, fit, place, salary } from '@/lib/format'
+import { FEATURE_LABEL, JOB_TYPE, WORK_MODE, ago, experience, fit, listingOrigin, place, salary } from '@/lib/format'
 import type { JobSummary, SearchHit } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -18,9 +18,11 @@ export function JobFacts({ job, className }: { job: JobSummary; className?: stri
     experience(job),
     job.employment_type && job.employment_type !== 'full_time' ? JOB_TYPE[job.employment_type] : null,
   ].filter(Boolean) as string[]
+  const origin = listingOrigin(job)
   return (
     <ul className={cn('flex flex-wrap gap-x-4 gap-y-1 text-small text-muted-foreground', className)}>
       {items.map((t) => <li key={t}>{t}</li>)}
+      <li className={cn(origin.real ? 'text-sage' : 'italic')}>{origin.real ? 'Real listing' : 'Sample listing'}</li>
     </ul>
   )
 }

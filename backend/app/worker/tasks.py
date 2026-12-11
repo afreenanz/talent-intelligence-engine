@@ -70,3 +70,15 @@ def requeue_stale_resumes() -> int:
     if ids:
         log.warning("task_requeued_stale_resumes", count=len(ids))
     return len(ids)
+
+
+@celery_app.task(name="app.worker.tasks.refresh_job_boards")
+def refresh_job_boards() -> int:
+    """Daily: re-read the company job boards (new jobs in, closed jobs out), then embed."""
+    from app.cli import main as cli
+    from app.core.config import get_settings
+
+    if not get_settings().job_boards_enabled:
+        log.info("job_boards_skipped", reason="JOB_BOARDS_ENABLED=false")
+        return 0
+    return cli(["refresh-jobs"])

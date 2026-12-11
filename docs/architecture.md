@@ -72,8 +72,8 @@ flowchart LR
 
 Rule: slow, retryable or LLM-bound work that a user triggers goes to the worker; the API returns
 the record and the client polls its `status`. **Changed from design:** imports and embedding stay
-CLI jobs because the data set is static and they run once at bootstrap; a worker queue adds
-nothing until there is a live job feed.
+CLI jobs. Real jobs from company job boards (ADR-015) are refreshed by a daily `beat` task that runs
+the same `refresh-jobs` command; nothing user-facing waits on it.
 
 ## 3. Backend layering
 

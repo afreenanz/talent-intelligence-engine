@@ -39,6 +39,16 @@ export function fitPoints(v: number): string {
   return p < 10 ? p.toFixed(1).replace(/\.0$/, '') : String(Math.round(p))
 }
 
+const ATS: Record<string, string> = { greenhouse: 'Greenhouse', lever: 'Lever' }
+
+/** Where a listing came from. Real listings are read from the company's own job board; everything
+ * else is generated sample data, and the UI says so wherever a job is shown. */
+export function listingOrigin(job: Pick<JobSummary, 'source' | 'company'>): { real: boolean; label: string; via: string | null } {
+  const [kind] = job.source.split(':')
+  if (kind in ATS) return { real: true, label: `From ${job.company}’s careers page`, via: ATS[kind] }
+  return { real: false, label: 'Sample listing', via: null }
+}
+
 /** INR as lakhs per annum (the way Indian job ads state pay); other currencies in thousands. */
 export function salary(job: Pick<JobSummary, 'salary_min' | 'salary_max' | 'salary_currency'>): string | null {
   const { salary_min: lo, salary_max: hi } = job

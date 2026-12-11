@@ -1,0 +1,17 @@
+{"jobs": [
+  {"id": 101, "title": "Senior Backend Engineer", "company_name": "Acme India",
+   "location": {"name": "Hybrid in Bangalore, India"}, "offices": [],
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/101",
+   "first_published": "2026-12-01T09:00:00-05:00", "updated_at": "2026-12-05T09:00:00-05:00",
+   "content": "&lt;div&gt;&lt;strong&gt;About the role&lt;/strong&gt;&lt;/div&gt;&lt;p&gt;Build Python and PostgreSQL services for payments.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;5+ years of strong hands-on experience with distributed systems&lt;/li&gt;&lt;li&gt;Kubernetes &amp;amp; Docker&lt;/li&gt;&lt;/ul&gt;"},
+  {"id": 102, "title": "Account Executive", "company_name": "Acme",
+   "location": {"name": "San Francisco, CA"}, "offices": [{"name": "San Francisco"}],
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/102", "updated_at": "2026-12-05T09:00:00Z",
+   "content": "&lt;p&gt;Sell our product to enterprise customers across the region.&lt;/p&gt;"},
+  {"id": 103, "title": "Data Engineer", "company_name": "Acme",
+   "location": {"name": "Remote"}, "offices": [{"name": "Pune, India"}],
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/103", "updated_at": "2026-12-04T09:00:00Z",
+   "content": "&lt;p&gt;Own Spark and Airflow pipelines; 3-5 years of experience in data engineering.&lt;/p&gt;"},
+  {"id": 104, "title": "X", "company_name": "Acme", "location": {"name": "Mumbai, India"},
+   "absolute_url": "https://job-boards.greenhouse.io/acme/jobs/104", "updated_at": "2026-12-04T09:00:00Z", "content": "short"}
+], "meta": {"total": 4}}

@@ -4,6 +4,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Each entry corr
 
 ## [Unreleased]
 
+### 2.0 Phase 6: Real jobs
+- About 840 real India jobs from 32 companies' public job boards, refreshed daily, each linked to the original posting
+- "Real listing" / "Sample listing" labels, "Apply on company site", and a Listings filter on Search
+- Better location and experience parsing
+
 ### 2.0 Phase 5: Error rates and housekeeping
 - Service health for admins: requests, errors and latency per route
 - MIT licence; presentation PDF with updated numbers

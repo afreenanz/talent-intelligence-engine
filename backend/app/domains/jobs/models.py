@@ -24,6 +24,10 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, pg_enum_value
 from app.db.enums import EmploymentType, JobStatus, LocationType, SkillImportance
 from app.domains.skills.models import Skill
 
+# Sources that are real postings from company career boards (see integrations/job_boards).
+# Everything else (synthetic_v1, benchmark fixtures) is sample data.
+REAL_SOURCE_PREFIXES = ("greenhouse:", "lever:")
+
 
 class Job(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "jobs"
@@ -102,6 +106,8 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     content_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
 
     posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # from source
+    # The original posting (real listings only). Shown as the apply link; attribution needs it.
+    apply_url: Mapped[str | None] = mapped_column(Text)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Sort/recency key: posted_at when known, otherwise when we first saw the job. Kept separate
     # so we never invent a posted_at the source didn't give us.

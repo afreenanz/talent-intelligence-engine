@@ -115,6 +115,14 @@ Defined once in `src/index.css` as CSS variables; both themes; Tailwind reads th
 - **Confirmation cards** for preference changes add "This replaces what you set earlier: …" (or "…learned from
   your activity…") when the change overwrites something.
 
+## Real and sample listings (2.0 Phase 6)
+- Every job shows **Real listing** (green) or **Sample listing** in its facts line, so the two are never
+  confused anywhere a job appears (search, For you, saved, compare).
+- A real job's page says which company's careers page it came from and through which board, and adds
+  **Apply on company site** (`target="_blank"`, `rel="noopener noreferrer"`). A sample job says it was
+  generated for the demo.
+- Search has a **Listings** filter (All / Real jobs / Sample jobs), kept in the URL as `listing=`.
+
 ## Rendering model output safely
 `features/assistant/Reply.tsx` renders the assistant's replies (paragraphs, lists, **bold**, job
 references) by building React elements; it never uses `dangerouslySetInnerHTML`. `[job_id: …]` becomes a
@@ -127,7 +135,7 @@ with `role="alert"`; live regions for search results and assistant progress; dec
 `aria-hidden`; touch targets at least 36 px; tested at 390 px wide (the sidebar becomes a top bar with sign-out).
 
 ## Testing
-`npm test`: 38 tests in 13 files (Vitest + Testing Library + MSW):
+`npm test`: 41 tests in 14 files (Vitest + Testing Library + MSW):
 - API client: bearer token, single-flight refresh under concurrency, session expiry, error envelope.
 - Flows on the real route tree (`renderApp`): sign-in/up, redirects, rate-limit message; search from the
   URL; For you dismiss feedback; empty-profile guidance; application status moves; résumé review applying
@@ -140,6 +148,7 @@ Every milestone was also checked in a real browser (Playwright) at 1440 and 390 
 several bugs were found only that way and are listed in PROJECT_STATUS.md.
 
 ## Build
-`npm run build`: entry bundle about 346 kB (111 kB gzipped) at the end of Milestone 10, with each app page
-as its own chunk (4–13 kB). The entry has grown from 250 kB in 8B as shared components moved into it; still
-a modest size for a 13-page app, and the next thing to look at if load time ever matters.
+`npm run build`: entry bundle about 373 kB (119 kB gzipped) after 2.0 Phase 6 (346 kB at the end of
+Milestone 10), with each app page as its own chunk. The entry has grown from 250 kB in 8B as shared
+components moved into it; still a modest size for a 15-page app, and the next thing to look at if load
+time ever matters.

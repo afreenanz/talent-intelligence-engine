@@ -56,6 +56,10 @@
 
 ## Known gaps (not built)
 
+- **Outbound requests** (2.0 Phase 6): the worker reads 32 public job boards once a day with a generic
+  User-Agent and no credentials; nothing about users is sent. Board HTML is reduced to plain text before
+  storage, and the React page renders descriptions as text, never as HTML. External apply links open with
+  `rel="noopener noreferrer"` and only `https://` links are stored (`apply_url` is validated).
 - **Account deletion** (2.0 Phase 4): `DELETE /api/v1/auth/me` with the password (rate-limited like sign-in).
   Rows go by ON DELETE CASCADE in one commit; after the commit, résumé files and LangGraph checkpoints (which
   aren't foreign-keyed) are removed. Tested end to end, including that another user's data is untouched. A wrong

@@ -1,7 +1,7 @@
 # Database Design
 
 > Status: **As built (documentation pass after Milestone 10).** Generated against the live schema
-> (`information_schema`, `pg_indexes`, `pg_constraint`) at Alembic head `a68d84800899`, then annotated.
+> (`information_schema`, `pg_indexes`, `pg_constraint`) at Alembic head `5ca3c6ec2fff`, then annotated.
 > Where the build differs from the Milestone 0 design, "Changed from design" says what and why.
 
 PostgreSQL 17 with extensions `vector` 0.8.7 (pgvector), `citext` (case-insensitive email) and
@@ -9,7 +9,7 @@ PostgreSQL 17 with extensions `vector` 0.8.7 (pgvector), `citext` (case-insensit
 detection compares description shingles in Python (see §3.7), so no trigram index exists.
 
 Two schemas:
-- `public`: the application tables below, owned by Alembic (7 migrations, every change reviewed by hand).
+- `public`: the application tables below, owned by Alembic (8 migrations, every change reviewed by hand).
 - `langgraph`: `checkpoints`, `checkpoint_blobs`, `checkpoint_writes`, `checkpoint_migrations`, owned by
   LangGraph's `PostgresSaver` (the agent's execution state). It's kept apart so the app's migrations and
   LangGraph's own never collide (ADR-009). The migration that creates the agent tables creates and drops
@@ -49,7 +49,7 @@ erDiagram
     skill_aliases { text alias PK; int skill_id FK }
     candidate_skills { uuid candidate_id PK,FK; int skill_id PK,FK; smallint proficiency; int experience_months; enum source }
     resumes { uuid id PK; uuid candidate_id FK; text file_path; text original_filename; char64 file_sha256; int size_bytes; int page_count; text extracted_text; jsonb parsed_data; enum parsing_status; text parsing_error; text llm_model; int llm_latency_ms; int llm_input_tokens; int llm_output_tokens; timestamptz reviewed_at }
-    jobs { uuid id PK; text source; text external_id; text title; text normalized_title; text company; text normalized_company; text description; text location; text city; text country; enum location_type; enum employment_type; bigint salary_min; bigint salary_max; char3 salary_currency; numeric experience_min; numeric experience_max; enum status; uuid duplicate_of_job_id FK; char64 content_hash; text skills_text; tsvector search_vector; timestamptz posted_at; timestamptz expires_at; timestamptz listed_at; timestamptz first_seen_at; timestamptz last_seen_at }
+    jobs { uuid id PK; text source; text external_id; text title; text normalized_title; text company; text normalized_company; text description; text location; text city; text country; enum location_type; enum employment_type; bigint salary_min; bigint salary_max; char3 salary_currency; numeric experience_min; numeric experience_max; enum status; uuid duplicate_of_job_id FK; char64 content_hash; text skills_text; tsvector search_vector; timestamptz posted_at; text apply_url; timestamptz expires_at; timestamptz listed_at; timestamptz first_seen_at; timestamptz last_seen_at }
     job_skills { uuid job_id PK,FK; int skill_id PK,FK; enum importance }
     job_embeddings { uuid id PK; uuid job_id FK; text embedding_model; vector embedding; char64 content_hash }
     candidate_embeddings { uuid id PK; uuid candidate_id FK; text embedding_model; vector embedding; char64 content_hash }
@@ -143,7 +143,9 @@ Stored as **annual whole-currency integers** with an ISO-4217 `salary_currency`.
 requires a currency whenever a salary is present.
 
 ### 3.10 Listing dates
-`posted_at` is only what the source said, never invented. `listed_at` (the sort key) is `posted_at` if
+`source` is `synthetic_v1` for sample data or `greenhouse:<board>` / `lever:<site>` for real listings
+(each company board is its own source, imported as a snapshot; ADR-015). `apply_url` is set only for
+real listings. `posted_at` is only what the source said, never invented. `listed_at` (the sort key) is `posted_at` if
 known, else first-seen time. `first_seen_at` / `last_seen_at` support snapshot imports, where a job
 missing from a full feed is marked `removed`.
 
@@ -225,5 +227,6 @@ Enums are PostgreSQL `ENUM` types via Alembic. Adding a value needs a migration,
 | `5340709bcd09` | evaluation runs |
 | `dbd166f11fd2` | search logs, interactions, saved jobs, applications, agent memory |
 | `a68d84800899` | conversations, messages (`seq`), the `langgraph` schema |
+| `5ca3c6ec2fff` | `jobs.apply_url`: the original posting for real listings (2.0 Phase 6) |
 
 CI runs `alembic check`, which fails if the models and the migrations ever drift apart.

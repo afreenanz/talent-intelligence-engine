@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     embedding_device: str = "cpu"  # "mps" on Apple Silicon is possible; cpu is reproducible
 
+    # Real jobs from public company job boards (data/job_boards/). Off in CI (no network).
+    job_boards_enabled: bool = True
+
     # Resume uploads. Stored outside the web root, in a git-ignored folder.
     upload_dir: str = "../data/private/uploads"
     max_resume_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)

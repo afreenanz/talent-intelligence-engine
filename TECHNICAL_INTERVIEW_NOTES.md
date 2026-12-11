@@ -240,6 +240,14 @@ is the actual exercise.
 189. Why count an unhandled exception as a 500 inside the middleware?
 190. Why are 4xx and 5xx shown separately?
 
+## 2.0 Phase 6: Real jobs
+191. Why company job boards instead of a job-search API? What did you try first, and why didn't it work?
+192. Why is each company board its own source, imported as a snapshot? What happens when a board is down?
+193. The snapshot importer refuses to remove jobs on an empty batch. Why, and how do you still close jobs when a company has no India openings left?
+194. Which fields do you never fill in, and why not convert an hourly salary?
+195. How do you keep real jobs out of the evaluations? How do you know it works?
+196. Your retrieval NDCG dropped from 0.818 to 0.778 between November and December. What caused it, and why not the real jobs?
+
 ---
 
 # How to talk about this project
@@ -252,8 +260,9 @@ changes anything. I measured each part: on the TalentCLEF benchmark with human l
 stages lifted MAP@100 from 0.74 to 0.81, and I can tell you which of my results are weaker than they look."
 
 ## The 2-minute version (architecture in order)
-1. **Data:** synthetic job listings (labelled as synthetic) imported idempotently, with deduplication and
-   expiry; a skill taxonomy with aliases normalizes skills on both sides.
+1. **Data:** about 840 real India jobs read daily from 32 companies' public job boards (Greenhouse, Lever),
+   plus labelled synthetic jobs for evaluation; one import pipeline with deduplication and expiry; a skill
+   taxonomy with aliases normalizes skills on both sides.
 2. **Retrieval:** keyword search and vector search run in parallel and are fused with Reciprocal Rank
    Fusion. Hybrid beats keywords alone (NDCG@10 0.82 vs 0.77 on my test split).
 3. **Ranking:** ten explainable features (skill coverage, experience, salary, location…) in a weighted
@@ -277,7 +286,8 @@ stages lifted MAP@100 from 0.74 to 0.81, and I can tell you which of my results 
 | Refresh token in localStorage | Survives reloads; backend issues tokens in the body | XSS exposure (mitigated by CSP and rotation) |
 
 ## Weaknesses, said before they're found
-- The job data is synthetic; only ranking was tested on human labels, and on just 10 queries.
+- Real jobs come only from the 32 companies on my list, not the whole market; the retrieval labels are
+  still synthetic, and only ranking was tested on human labels (10 queries).
 - Personalization numbers come from simulated users.
 - The extraction fixes were designed after seeing the first run, so that score is optimistic.
 - The assistant's tool choice still varies between runs (22/23 in one run). Unrequested filters and
@@ -285,7 +295,7 @@ stages lifted MAP@100 from 0.74 to 0.81, and I can tell you which of my results 
 - No data export, email verification or password reset.
 
 ## What I'd do next
-1. Real job data (an API feed) and a larger labelled set, then retry learning-to-rank.
+1. Label a set of real-job queries, then retry learning-to-rank on it.
 2. Move the refresh token to an httpOnly cookie with CSRF protection.
 3. Slim the backend image (ONNX runtime instead of PyTorch) so it fits a small cloud instance.
 4. Data export (account deletion is done).

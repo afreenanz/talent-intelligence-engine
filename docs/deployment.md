@@ -35,9 +35,13 @@ service applies any new migrations before the API starts. Back up first (below) 
 | `init` | `talent-engine-backend` | Once per `up`: `alembic upgrade head`, then `app.cli bootstrap` (skills, jobs, embeddings, demo account; skips work already done) | no |
 | `api` | `talent-engine-backend` | FastAPI on the internal network (`--proxy-headers`) | unless-stopped |
 | `worker` | `talent-engine-backend` | Celery: résumé parsing, evaluation runs (concurrency 2) | unless-stopped |
-| `beat` | `talent-engine-backend` | Schedules: expire jobs hourly (minute 5); re-queue stuck résumés every 5 min | unless-stopped |
+| `beat` | `talent-engine-backend` | Schedules: expire jobs hourly (minute 5); refresh real jobs daily (01:30 UTC); re-queue stuck résumés every 5 min | unless-stopped |
 | `web` | `talent-engine-web` (nginx 1.29) | Built frontend + `/api` proxy, security headers; the only published port | unless-stopped |
 | `tunnel` (profile `share`) | `cloudflare/cloudflared:2026.10.7` | Public quick-tunnel link | unless-stopped |
+
+**Real jobs.** On first start `init` also reads the 32 company job boards (about a minute with embedding);
+if there's no network it says so and carries on with the sample jobs. `beat` refreshes them daily: new jobs
+in, closed ones out. Each listing links to the company's original posting.
 
 Start order is enforced: Postgres healthy → `init` completes → API healthy → web. Uploaded résumés live in
 volume `uploads`, shared by `api` (writes) and `worker` (reads).
@@ -62,6 +66,7 @@ comments. The Docker stack overrides the connection settings itself (`DATABASE_U
 | `POSTGRES_HOST_PORT` / `REDIS_HOST_PORT` | `5433` / `6380` | Bound to 127.0.0.1; for native development only |
 | `ACCESS_TOKEN_TTL_MINUTES` / `REFRESH_TOKEN_TTL_DAYS` | `15` / `14` | |
 | `MAX_RESUME_BYTES` | 5 MB | |
+| `JOB_BOARDS_ENABLED` | `true` | Real jobs from the company boards in `data/job_boards/`: imported at first start, refreshed daily. `false` = sample jobs only (CI uses this) |
 
 ## Sharing a link
 ```bash
@@ -105,6 +110,7 @@ to follow one request.
 ```bash
 docker compose --profile app exec api python -m app.cli make-admin you@example.com
 docker compose --profile app exec api python -m app.cli seed-demo          # reset the demo account
+docker compose --profile app exec api python -m app.cli refresh-jobs        # real jobs now (also daily)
 docker compose --profile app exec api python -m app.cli expire-jobs
 docker compose --profile app exec api python -m app.cli runs               # recent ingestion runs
 ```
