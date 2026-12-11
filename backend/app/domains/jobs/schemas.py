@@ -28,11 +28,16 @@ class JobSummary(BaseModel):
     status: JobStatus
     listed_at: datetime
     expires_at: datetime | None
+    # Where the listing came from: "synthetic_v1" (sample data) or a company board such as
+    # "greenhouse:okta". Real listings are attributed and linked wherever they are shown.
+    source: str
+    apply_url: str | None = Field(
+        description="the original posting on the company's site (real listings)"
+    )
 
 
 class JobDetail(JobSummary):
     description: str
-    source: str
     external_id: str
     posted_at: datetime | None
     duplicate_of_job_id: uuid.UUID | None

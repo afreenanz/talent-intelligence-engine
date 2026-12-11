@@ -77,6 +77,11 @@ def test_parse_experience_text(text: str, expected: tuple[Decimal | None, Decima
         ("Hybrid - Pune", "Pune", "India", LocationType.HYBRID),
         ("Delhi NCR - New Delhi", "Delhi", "India", None),
         ("London, UK", "London", "United Kingdom", None),
+        # Seen on real company boards (2.0 Phase 6)
+        ("Hybrid in Bangalore, India", "Bengaluru", "India", LocationType.HYBRID),
+        ("Bengaluru; Gurugram", "Bengaluru", "India", None),
+        ("Mohali, IND", "Mohali", "India", None),
+        ("Bengaluru-VTP, India", "Bengaluru", "India", None),
         ("Atlantis", None, None, None),
         (None, None, None, None),
     ],

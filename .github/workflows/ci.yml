@@ -105,6 +105,7 @@ jobs:
           cp .env.example .env
           echo "JWT_SECRET=$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')" >> .env
           echo "DEMO_PASSWORD=ci-demo-password-1" >> .env
+          echo "JOB_BOARDS_ENABLED=false" >> .env   # no network calls to real job boards in CI
 
       - name: Build images
         run: docker compose --profile app build

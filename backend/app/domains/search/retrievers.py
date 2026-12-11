@@ -23,7 +23,7 @@ from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.orm import Session
 
 from app.db.enums import JobStatus
-from app.domains.jobs.models import Job
+from app.domains.jobs.models import REAL_SOURCE_PREFIXES, Job
 from app.domains.search.models import JobEmbedding
 from app.domains.search.schemas import JobFilters
 from app.integrations.embeddings.base import Vector
@@ -51,6 +51,11 @@ def apply_filters(stmt: Select[Any], f: JobFilters) -> Select[Any]:
         )
     if f.company:
         stmt = stmt.where(Job.company.icontains(f.company, autoescape=True))
+    if f.sources:
+        stmt = stmt.where(Job.source.in_(f.sources))
+    if f.listing is not None:
+        real = or_(*(Job.source.startswith(p, autoescape=True) for p in REAL_SOURCE_PREFIXES))
+        stmt = stmt.where(real if f.listing == "real" else ~real)
     return stmt
 
 

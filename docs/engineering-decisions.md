@@ -134,3 +134,33 @@ Vite + React 19 + TypeScript, Tailwind 4 with shadcn/ui (components copied into 
   resolver for a brand-new name too early makes the OS cache "does not exist" for minutes.
 - CI builds both images and smoke-tests the whole stack from an empty database.
 
+
+## ADR-015 Real jobs from public company job boards (2.0 Phase 6)
+**Context.** Every listing was synthetic. Two job APIs fell through: Remotive's terms didn't allow this
+use, and the Adzuna account was never activated. The requirement: free, no approval step, India jobs,
+and terms that allow showing the listings.
+
+**Decision.** Read the employers' own public job boards on **Greenhouse** and **Lever** (JSON, no key;
+Lever describes its API as "designed to help you create a job site"). `data/job_boards/boards_v1.json`
+lists 32 companies that had India openings on 2026-12-11; only India-located jobs are imported.
+- **One source per board** (`greenhouse:okta`), imported as a **snapshot**: a board lists every open job,
+  so a job missing from the next read has closed and is marked removed. A board that fails to load is
+  left as it was; a board that answers with no India jobs closes ours (the importer's own safety valve
+  refuses to remove anything on an empty batch, so this case is explicit).
+- **Same pipeline as everything else**: validation, normalisation, skill extraction, deduplication.
+- **Nothing invented**: salary only from Lever's structured `salaryRange` when annual or monthly
+  (hourly isn't converted); experience only from an explicit "N years … experience" phrase; dates from
+  the board. Company names come from the curated list, not the board's variants.
+- **Attribution**: every real job shows "Real listing" and links to the original posting; the
+  "Apply on company site" link opens it. Sample jobs say "Sample listing" everywhere.
+- **Refresh**: once at first start (failures never block startup), then daily via `beat`; about 32
+  requests a day. `JOB_BOARDS_ENABLED=false` turns it off (CI does, so tests never touch the network).
+
+**Considered.** Jooble (needs an approved key, like Adzuna), Arbeitnow (Europe only; commercial use
+needs a fee), Himalayas and Jobicy (remote jobs; Jobicy's latest 100 had none open to India), scraping
+LinkedIn or Naukri (their terms forbid it).
+
+**Consequences.** ~840 real India jobs from 32 companies: real, but only from companies on the list,
+not the whole market. The evaluations still score only their labelled corpora (`JobFilters.sources`).
+Greenhouse's page doesn't state reuse terms; we show each listing with its source and a link back,
+and don't present it as our own.

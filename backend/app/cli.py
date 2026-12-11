@@ -23,6 +23,7 @@ from app.domains.skills.seed import load_taxonomy, seed_skills
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TAXONOMY = REPO_ROOT / "data" / "taxonomy" / "skills_v1.json"
 DEFAULT_JOBS = REPO_ROOT / "data" / "synthetic" / "jobs_v1.jsonl"
+DEFAULT_BOARDS = REPO_ROOT / "data" / "job_boards" / "boards_v1.json"
 _COUNTS = (
     "received",
     "inserted",
@@ -360,6 +361,8 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
                 print(
                     f"bootstrap: {run.failed} records rejected (expected: the set has invalid ones)"
                 )
+    if get_settings().job_boards_enabled:
+        _bootstrap_real_jobs()
     steps = [["embed-jobs"]]
     if get_settings().demo_password:
         steps.append(["seed-demo"])
@@ -369,6 +372,51 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
             print(f"bootstrap: step failed: {step[0]}", file=sys.stderr)
             return 1
     print("bootstrap: done")
+    return 0
+
+
+def _bootstrap_real_jobs() -> None:
+    """First start only: import real jobs once. A network problem never blocks startup."""
+    from sqlalchemy import func, or_
+
+    from app.domains.jobs.models import REAL_SOURCE_PREFIXES, Job
+
+    with get_sessionmaker()() as session:
+        real = or_(*(Job.source.startswith(p) for p in REAL_SOURCE_PREFIXES))
+        if (session.scalar(select(func.count()).select_from(Job).where(real)) or 0) > 0:
+            return
+    print("bootstrap: refresh-jobs (first start)", flush=True)
+    if main(["refresh-jobs", "--no-embed"]) != 0:
+        print("bootstrap: real jobs not loaded (no network?); sample jobs still work")
+
+
+def cmd_refresh_jobs(args: argparse.Namespace) -> int:
+    """Import India jobs from the public company job boards in data/job_boards/."""
+    from app.domains.ingestion.boards import load_boards, refresh_boards
+
+    boards = load_boards(Path(args.boards))
+    with get_sessionmaker()() as session:
+        results = refresh_boards(session, boards)
+    ok = [r for r in results if r.error is None]
+    print(f"{'board':<24} {'on board':>8} {'India':>6} {'new':>5} {'updated':>7} {'closed':>6}")
+    for r in results:
+        if r.error:
+            print(f"{r.board.source:<24} unavailable: {r.error}")
+            continue
+        f, run = r.fetched, r.run
+        if f is None:
+            continue
+        closed = (run.removed if run else 0) + r.closed
+        print(
+            f"{r.board.source:<24} {f.total_on_board:>8} {len(f.records):>6} "
+            f"{run.inserted if run else 0:>5} {run.updated if run else 0:>7} {closed:>6}"
+        )
+    india = sum(len(r.fetched.records) for r in ok if r.fetched)
+    print(f"{len(ok)}/{len(results)} boards read, {india} India jobs")
+    if not ok:
+        return 1
+    if not args.no_embed:
+        return main(["embed-jobs"])
     return 0
 
 
@@ -398,6 +446,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mode", choices=[m.value for m in IngestionMode], default="incremental")
     p.add_argument("--batch-size", type=int, default=500)
     p.set_defaults(func=cmd_ingest)
+
+    p = sub.add_parser("refresh-jobs", help="import India jobs from public company job boards")
+    p.add_argument("--boards", default=str(DEFAULT_BOARDS), help="board list (JSON)")
+    p.add_argument("--no-embed", action="store_true", help="skip embedding (bootstrap embeds)")
+    p.set_defaults(func=cmd_refresh_jobs)
 
     p = sub.add_parser("expire-jobs", help="mark jobs past expires_at as expired")
     p.set_defaults(func=cmd_expire)

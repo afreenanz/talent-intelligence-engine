@@ -1,4 +1,4 @@
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Check, ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useApplications, useApply, useHitContext, useJob, useProfile } from '@/features/jobs/api'
 import { JobFacts, Listed, MatchBreakdown, SaveButton } from '@/features/jobs/components'
 import { ApiError } from '@/lib/api'
-import { APP_STATUS } from '@/lib/format'
+import { APP_STATUS, listingOrigin } from '@/lib/format'
 import type { JobDetail as Job, SkillImportance } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -51,6 +51,7 @@ export default function JobDetail() {
   }
 
   const j = job.data
+  const origin = listingOrigin(j)
   return (
     <div className="max-w-5xl">
       {back}
@@ -60,7 +61,10 @@ export default function JobDetail() {
           <p className="mt-1 text-lede">{j.company}</p>
           <JobFacts job={j} className="mt-3" />
           <p className="mt-2 text-micro text-muted-foreground">
-            <Listed iso={j.listed_at} />{j.source.startsWith('synthetic') && ' (synthetic demo listing)'}
+            <Listed iso={j.listed_at} />{'. '}
+            {origin.real
+              ? <>{origin.label}, via {origin.via}. Apply on the company’s site; this app doesn’t send applications.</>
+              : 'Sample listing: generated for this demo, not a real opening.'}
           </p>
           {j.status !== 'active' && (
             <p className="mt-3 inline-block rounded-md border border-rose/40 px-2.5 py-1 text-small text-rose">
@@ -68,8 +72,16 @@ export default function JobDetail() {
             </p>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <SaveButton jobId={j.id} withLabel />
+          {origin.real && j.apply_url && j.status === 'active' && (
+            <Button asChild variant="outline">
+              <a href={j.apply_url} target="_blank" rel="noopener noreferrer">
+                Apply on company site <ExternalLink aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </Button>
+          )}
           <ApplyAction job={j} />
         </div>
       </header>

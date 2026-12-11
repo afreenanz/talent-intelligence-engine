@@ -7,6 +7,8 @@ Intelligent job discovery through retrieval, ranking and agentic AI.
 > and the slide deck in [presentation/](presentation/index.html) (open `presentation/index.html` in a browser).
 
 ## What it does
+- **Real jobs:** ~840 India openings read daily from 32 companies' public job boards (Greenhouse, Lever),
+  each linked to the original posting; generated sample jobs are labelled as such ([ADR-015](docs/engineering-decisions.md))
 - **Search and ranking:** hybrid retrieval (Postgres full-text + pgvector) and an explainable ranker;
   every result says why it ranks where it does ([docs/retrieval-engine.md](docs/retrieval-engine.md),
   [docs/ranking-engine.md](docs/ranking-engine.md))

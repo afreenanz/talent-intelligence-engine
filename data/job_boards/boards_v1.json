@@ -1,0 +1,167 @@
+{
+  "version": "boards_v1",
+  "checked": "2026-12-11",
+  "about": "Public company job boards (Greenhouse, Lever) that listed jobs in India when checked. Only India-located jobs are imported; every listing links to the original posting.",
+  "boards": [
+    {
+      "ats": "greenhouse",
+      "token": "okta",
+      "company": "Okta"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "zscaler",
+      "company": "Zscaler"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "mongodb",
+      "company": "MongoDB"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "databricks",
+      "company": "Databricks"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "stripe",
+      "company": "Stripe"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "sigmoid",
+      "company": "Sigmoid"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "inmobi",
+      "company": "InMobi"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "rubrik",
+      "company": "Rubrik"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "highradius",
+      "company": "HighRadius"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "hackerrank",
+      "company": "HackerRank"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "gitlab",
+      "company": "GitLab"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "twilio",
+      "company": "Twilio"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "groww",
+      "company": "Groww"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "elastic",
+      "company": "Elastic"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "glance",
+      "company": "Glance"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "deliveroo",
+      "company": "Deliveroo"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "coinbase",
+      "company": "Coinbase"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "sumologic",
+      "company": "Sumo Logic"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "airbnb",
+      "company": "Airbnb"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "newrelic",
+      "company": "New Relic"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "druva",
+      "company": "Druva"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "datadog",
+      "company": "Datadog"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "mixpanel",
+      "company": "Mixpanel"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "yugabyte",
+      "company": "Yugabyte"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "observeai",
+      "company": "Observe.AI"
+    },
+    {
+      "ats": "greenhouse",
+      "token": "figma",
+      "company": "Figma"
+    },
+    {
+      "ats": "lever",
+      "token": "meesho",
+      "company": "Meesho"
+    },
+    {
+      "ats": "lever",
+      "token": "hevodata",
+      "company": "Hevo Data"
+    },
+    {
+      "ats": "lever",
+      "token": "zeta",
+      "company": "Zeta"
+    },
+    {
+      "ats": "lever",
+      "token": "saviynt",
+      "company": "Saviynt"
+    },
+    {
+      "ats": "lever",
+      "token": "mindtickle",
+      "company": "MindTickle"
+    },
+    {
+      "ats": "lever",
+      "token": "cred",
+      "company": "CRED"
+    }
+  ]
+}

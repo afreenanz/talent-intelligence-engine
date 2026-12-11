@@ -20,7 +20,15 @@ Run any of them from `backend/` with `uv run python -m app.cli <command>` (LLM-b
 `GEMINI_API_KEY`). The empty row in the table above separates quality evaluations from the performance benchmark.
 
 **Scoping:** retrieval and personalization retrieve only from the corpus their labels refer to
-(`JobFilters.sources`), so any other listings in the database can't be scored as misses.
+(`JobFilters.sources`), so the real jobs in the database (ADR-015) can't be scored as misses. Tested:
+a real job with the same words as a labelled one is not retrieved by a scoped search.
+
+**The retrieval numbers drift with the calendar (found 2026-12-11).** The synthetic jobs carry fixed
+expiry dates, and evaluation only scores active jobs. By 2026-12-11, 960 of the 2,000 had expired
+(judgments dropped: 3,114 in November, 6,529 now), and hybrid NDCG@10 on the test split read 0.778
+instead of 0.818. This is not caused by the real jobs (scoped out, above); it's a smaller corpus. Compare
+runs only when they were made on the same day; the fix would be to evaluate "as of" the dataset's date.
+Report: `eval/reports/2026-12-11-retrieval_v1-test.md`.
 
 **Access:** every run is stored in `evaluation_runs`. The **Evaluation page** in the app (admin) shows the
 latest batch of each experiment with its dataset, split, date and commit. `GET /api/v1/evaluations` (admin) lists runs

@@ -128,6 +128,7 @@ _CITY_ALIASES: dict[str, tuple[str, str]] = {
     "jaipur": ("Jaipur", "India"),
     "chandigarh": ("Chandigarh", "India"),
     "coimbatore": ("Coimbatore", "India"),
+    "mohali": ("Mohali", "India"),
     "thiruvananthapuram": ("Thiruvananthapuram", "India"),
     "trivandrum": ("Thiruvananthapuram", "India"),
     "singapore": ("Singapore", "Singapore"),
@@ -141,6 +142,7 @@ _CITY_ALIASES: dict[str, tuple[str, str]] = {
 }
 _COUNTRIES = {
     "india": "India",
+    "ind": "India",
     "usa": "United States",
     "us": "United States",
     "united states": "United States",
@@ -173,10 +175,11 @@ def parse_location(raw: str | None) -> ParsedLocation:
     if re.search(r"\bon-?site\b|\bin-?office\b", text):
         loc_type = LocationType.ONSITE
 
-    parts = [p.strip() for p in re.split(r"[,/()\-|]", text) if p.strip()]
+    parts = [p.strip() for p in re.split(r"[,;/()\-|]", text) if p.strip()]
     city = country = None
     for part in parts:
         cleaned = re.sub(r"\b(remote|hybrid|on-?site|wfh)\b", "", part).strip()
+        cleaned = re.sub(r"^(in|at)\s+", "", cleaned)  # "Hybrid in Bangalore" -> "bangalore"
         if not cleaned:
             continue
         if city is None and cleaned in _CITY_ALIASES:

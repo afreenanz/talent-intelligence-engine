@@ -8,7 +8,7 @@ import { renderApp } from '@/test/renderApp'
 const job = (id: string, title: string) => ({
   id, title, company: 'Acme', location: null, city: 'Pune', location_type: 'hybrid', employment_type: 'full_time',
   salary_min: 1_200_000, salary_max: 1_800_000, salary_currency: 'INR', experience_min: 2, experience_max: 5,
-  status: 'active', listed_at: '2026-11-10T00:00:00Z', expires_at: null,
+  status: 'active', listed_at: '2026-11-10T00:00:00Z', expires_at: null, source: 'synthetic_v1', apply_url: null,
 })
 const hit = (id: string, title: string, score: number) => ({
   job_id: id, title, company: 'Acme', score, explanation: ['Matches 2 of 3 required skills (Python, SQL)', 'Missing: Go'],

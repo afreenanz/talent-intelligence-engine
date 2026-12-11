@@ -28,6 +28,15 @@ class JobFilters(BaseModel):
         default=None, ge=0, le=60, description="exclude jobs whose minimum experience is higher"
     )
     company: str | None = Field(default=None, max_length=100)
+    listing: Literal["real", "sample"] | None = Field(
+        default=None,
+        description="real = jobs from company career boards; sample = generated (synthetic) jobs",
+    )
+    sources: list[str] | None = Field(
+        default=None,
+        max_length=10,
+        description="only jobs from these sources, e.g. ['greenhouse:okta']",
+    )
 
 
 @dataclass(frozen=True)

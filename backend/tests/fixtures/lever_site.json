@@ -1,0 +1,18 @@
+[
+  {"id": "aaaa-1", "text": "Android Developer", "country": "IN", "workplaceType": "onsite",
+   "categories": {"commitment": "Full Time Employee", "location": "Bangalore, Karnataka", "allLocations": ["Bangalore, Karnataka"]},
+   "hostedUrl": "https://jobs.lever.co/acme/aaaa-1", "createdAt": 1764576000000,
+   "descriptionPlain": "Build our Android app in Kotlin.",
+   "lists": [{"text": "What you will need", "content": "<li>2+ years of experience with Kotlin and Jetpack Compose</li>"}],
+   "additionalPlain": "We value ownership.",
+   "salaryRange": {"currency": "inr", "interval": "per-month-salary", "min": 150000, "max": 200000}},
+  {"id": "aaaa-2", "text": "Sales Lead", "country": "US", "workplaceType": "remote",
+   "categories": {"commitment": "Contract", "location": "Austin, TX", "allLocations": ["Austin, TX"]},
+   "hostedUrl": "https://jobs.lever.co/acme/aaaa-2", "createdAt": 1764576000000,
+   "descriptionPlain": "Lead our sales team in Texas and beyond.", "lists": []},
+  {"id": "aaaa-3", "text": "QA Intern", "country": null, "workplaceType": "hybrid",
+   "categories": {"commitment": "Intern", "location": "Remote", "allLocations": ["Remote", "Pune"]},
+   "hostedUrl": "https://jobs.lever.co/acme/aaaa-3", "createdAt": 1764576000000,
+   "descriptionPlain": "Test our web app with Selenium and write bug reports.",
+   "salaryRange": {"currency": "INR", "interval": "per-hour-wage", "min": 300, "max": 400}}
+]

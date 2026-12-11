@@ -23,6 +23,7 @@ function readParams(p: URLSearchParams): { q: string; filters: JobFilters; usePr
     q: p.get('q') ?? '',
     useProfile: p.get('profile') === '1',
     filters: {
+      ...(p.get('listing') === 'real' || p.get('listing') === 'sample' ? { listing: p.get('listing') as 'real' | 'sample' } : {}),
       ...(p.get('city') ? { city: p.get('city')! } : {}),
       ...(p.get('mode') ? { location_type: p.get('mode') as LocationType } : {}),
       ...(p.get('type') ? { employment_type: p.get('type') as EmploymentType } : {}),
@@ -36,7 +37,7 @@ export default function Search() {
   const { q, filters, useProfile } = readParams(params)
   const [draft, setDraft] = useState({
     q, city: params.get('city') ?? '', mode: params.get('mode') ?? ANY, type: params.get('type') ?? ANY,
-    minLpa: params.get('min_lpa') ?? '', profile: useProfile,
+    minLpa: params.get('min_lpa') ?? '', profile: useProfile, listing: params.get('listing') ?? ANY,
   })
   const search = useSearch(q, filters, useProfile)
   const recent = useRecentSearches()
@@ -45,6 +46,7 @@ export default function Search() {
     e?.preventDefault()
     const next = new URLSearchParams()
     if (draft.q.trim()) next.set('q', draft.q.trim())
+    if (draft.listing !== ANY) next.set('listing', draft.listing)
     if (draft.city.trim()) next.set('city', draft.city.trim())
     if (draft.mode !== ANY) next.set('mode', draft.mode)
     if (draft.type !== ANY) next.set('type', draft.type)
@@ -72,7 +74,18 @@ export default function Search() {
           </div>
           <Button type="submit" size="lg" className="h-10 px-5" disabled={!draft.q.trim()}>Search</Button>
         </div>
-        <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_9rem_9rem_8rem_auto]">
+        <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-[8.5rem_1fr_8rem_8rem_7rem]">
+          <div className="space-y-1.5">
+            <Label htmlFor="listing">Listings</Label>
+            <Select value={draft.listing} onValueChange={(v) => setDraft({ ...draft, listing: v })}>
+              <SelectTrigger id="listing" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ANY}>All</SelectItem>
+                <SelectItem value="real">Real jobs</SelectItem>
+                <SelectItem value="sample">Sample jobs</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="city">City</Label>
             <Input id="city" placeholder="Any city" value={draft.city} onChange={(e) => setDraft({ ...draft, city: e.target.value })} />
@@ -102,7 +115,7 @@ export default function Search() {
             <Input id="min" type="number" inputMode="decimal" min={0} step="any" placeholder="Any" className="tnum"
               value={draft.minLpa} onChange={(e) => setDraft({ ...draft, minLpa: e.target.value })} />
           </div>
-          <div className="flex h-9 items-center gap-2 sm:mt-[1.375rem]">
+          <div className="flex h-9 items-center gap-2 sm:mt-[1.375rem] lg:col-span-5 lg:mt-0">
             <Switch id="profile" checked={draft.profile} onCheckedChange={(v) => setDraft({ ...draft, profile: v })} />
             <Label htmlFor="profile" className="font-normal">Blend in my profile</Label>
           </div>
